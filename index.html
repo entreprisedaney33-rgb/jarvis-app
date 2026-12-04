@@ -2551,7 +2551,7 @@
   .treso-h{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--tr-accent); text-transform:uppercase; letter-spacing:.03em; margin:22px 4px 8px}
   .treso-h span{flex:1}
   /* 19/11/2026 (Mathéo) : comptes courants d'associés et projets masqués de l'onglet (trop d'informations, jamais justes) */
-  #treso-comptes-h, #treso-comptes-alertes, #treso-cca, #treso-cci, #treso-projets-h, #treso-projets{display:none !important}
+  #treso-projets-h, #treso-projets{display:none !important}
   .treso-pill{
     display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 14px; margin:0 0 12px;
     border-radius:99px; border:0; background:var(--tr-warn-bg); color:var(--tr-warn-ink);
@@ -2694,10 +2694,9 @@
   .t126-g > span:first-child{text-align:left}
   .t126-gd{padding-left:10px; font-size:13px; opacity:.9}
   .t126-reste{margin-top:12px}
+  .t126-rouge span, .t126-rouge span:first-child{color:#FF453A !important; font-weight:600}
   #treso-details{margin-top:16px}
-  #treso-details > summary{cursor:pointer; padding:12px 4px; font-weight:600; color:var(--tr-muted); list-style-position:inside}
-  #treso-details #treso-comptes-h, #treso-details #treso-cca, #treso-details #treso-cci{display:block !important}
-  .treso-alerte b{color:var(--tr-warn-ink)}
+  #treso-details > summary{cursor:pointer; padding:12px 4px; font-weight:600; color:var(--tr-muted); list-style-position:inside}  .treso-alerte b{color:var(--tr-warn-ink)}
   .treso-cca-ligne{display:flex; justify-content:space-between; gap:10px; font-size:14px; padding:6px 0; border-bottom:0.5px solid var(--tr-line)}
   .treso-cca-ligne span:first-child{flex:1; min-width:0; color:var(--tr-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .treso-groupe-enf{padding-left:14px; border-left:2px solid var(--tr-line); margin:0 0 4px 4px}
@@ -7572,10 +7571,6 @@
       <div class="treso-h"><span>Dépenses reprises · 90 jours</span><button class="treso-link" id="treso-reprendre" type="button">Reprendre ›</button></div>
       <div class="treso-info" id="treso-reprise-info"></div>
       <div class="treso-card" id="treso-justifs"></div>
-      <div class="treso-h" id="treso-comptes-h"><span>Comptes courants d'associés</span></div>
-      <div id="treso-comptes-alertes"></div>
-      <div class="treso-card" id="treso-cca"></div>
-      <div class="treso-card" id="treso-cci"></div>
       <div class="treso-h" id="treso-projets-h"><span>Projets</span></div>
       <div class="treso-card" id="treso-projets"></div>
       <div class="treso-h"><span>Charges et budgets</span><button class="treso-link" id="treso-charges-btn" type="button">Charges ›</button></div>
@@ -9468,8 +9463,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.26';
-  var BUILD = 125;
+  var APPV_LABO = '1.27';
+  var BUILD = 126;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -12794,7 +12789,7 @@
       ['materiel_outillage', 'Matériel et outillage'], ['honoraires', 'Honoraires'], ['banque_assurances', 'Banque et assurances'],
       ['taxes', 'Taxes'], ['remunerations', 'Rémunérations'], ['cotisations', 'Cotisations'], ['tva', 'TVA'], ['autres', 'Autres'], ['saint_barth', 'Saint-Barth (achat-revente)']],
     encaissement: [['vente_ponctuelle', 'Vente ponctuelle'], ['acompte_client', 'Acompte client'], ['abonnement_client', 'Abonnement client'],
-      ['apport_associe', 'Apport d\'associé'], ['autre_encaissement', 'Autre encaissement']]
+      ['autre_encaissement', 'Autre encaissement']]
   };
   function tresoEl(tag, cls, txt){
     var e = document.createElement(tag);
@@ -12945,7 +12940,6 @@
     if (document.getElementById('treso-courbe-bloc').style.display !== 'none') tresoCourbe(e);
     tresoListes(e);
     tresoJustifs(e);
-    tresoCca(e);
     tresoBanque(e);
     tresoChargesCarte(e);
     tresoPlan(e);
@@ -13552,71 +13546,6 @@
       f.appendChild(acts);
     });
   }
-  function tresoCca(e){
-    var box = document.getElementById('treso-cca'), c = e.comptes_associes || {};
-    box.textContent = '';
-    [['MATHEO', 'Mathéo'], ['DORIAN', 'Dorian']].forEach(function(p){
-      var x = c[p[0]] || { du_cts: 0, lignes: [] };
-      var b = tresoEl('button', 'treso-row'); b.type = 'button';
-      b.appendChild(tresoEl('div', 'treso-r-nom', 'Dû à ' + p[1]));
-      b.appendChild(tresoEl('div', 'treso-r-mt', tresoEur(x.du_cts)));
-      b.appendChild(tresoEl('div', 'treso-r-sub', x.lignes.length ? (x.lignes.length + ' mouvement' + (x.lignes.length > 1 ? 's' : '') + ' · avancé ' + tresoEur(x.avance_cts) + ' · remboursé ' + tresoEur(x.rembourse_cts)) : 'aucune dépense payée avec sa carte'));
-      b.appendChild(tresoEl('div', 'treso-r-right2'));
-      b.addEventListener('click', function(){ tresoCcaDetail(p, x); });
-      box.appendChild(b);
-    });
-  }
-  function tresoCcaDetail(p, x){
-    tresoFormOuvrir('Compte courant de ' + p[1], 'Dépenses payées avec sa carte perso, moins les remboursements. Rien n\'est jamais supprimé.', function(f){
-      var d = tresoEl('div', 'treso-kv'); d.appendChild(tresoEl('b', '', x.du_cts < 0 ? 'Compte négatif' : 'La société lui doit')); d.appendChild(tresoEl('span', '', tresoEur(x.du_cts))); f.appendChild(d);
-      if (x.negatif) f.appendChild(tresoEl('div', 'treso-alerte', 'Interdit en SARL : la société ne doit jamais prêter à un associé.' + (x.ouverture_a_renseigner ? ' Le solde d’ouverture au 30/09 reste à renseigner.' : '')));
-      if (x.ouverture_a_renseigner !== undefined) tresoBqBoutonOuverture(f, p[0], p[1], x, function(){ tresoCcaDetail(p, x); });
-      if (!x.lignes.length) f.appendChild(tresoEl('div', 'treso-empty', 'Aucun mouvement.'));
-      x.lignes.forEach(function(l){
-        var r = tresoEl('div', 'treso-cca-ligne');
-        r.appendChild(tresoEl('span', '', tresoJourCourt(l.date) + ' · ' + (l.type === 'remboursement' ? 'Remboursement' : l.libelle)));
-        r.appendChild(tresoEl('span', '', tresoEur(l.montant_cts, true)));
-        if (l.type === 'remboursement' && /^saisie:/.test(String(l.id_externe))){
-          var an = tresoEl('button', 'treso-link', 'Annuler'); an.type = 'button'; an.style.minHeight = '0'; an.style.padding = '0';
-          an.addEventListener('click', function(){ tresoCcaAnnuler(p, x, l); });
-          r.appendChild(an);
-        }
-        f.appendChild(r);
-      });
-      var acts = tresoEl('div', 'treso-acts-v');
-      if (x.du_cts > 0){
-        var br = tresoEl('button', 'treso-btn treso-btn-main', 'Rembourser ' + p[1]); br.type = 'button';
-        br.addEventListener('click', function(){ tresoCcaRembourser(p, x); });
-        acts.appendChild(br);
-      }
-      var bf = tresoEl('button', 'treso-btn', 'Fermer'); bf.type = 'button'; bf.addEventListener('click', tresoFormFermer);
-      acts.appendChild(bf);
-      f.appendChild(acts);
-    });
-  }
-  function tresoCcaRembourser(p, x){
-    var jeton = tresoJeton();
-    tresoFormOuvrir('Rembourser ' + p[1], 'Virement du compte M22 VISION vers ' + p[1] + ' : il fait baisser le solde. Au plus ' + tresoEur(x.du_cts) + '.', function(f){
-      var mt = tresoInput('text', tresoMontantSaisie(x.du_cts), { inputmode: 'decimal', autocomplete: 'off' });
-      var dt = tresoInput('date', tresoAujourdhui(), { max: tresoAujourdhui() });
-      f.appendChild(tresoChamp('Montant remboursé (€)', mt));
-      f.appendChild(tresoChamp('Date du virement', dt));
-      tresoFormBoutons(f, 'Enregistrer le remboursement', function(err){
-        if (!tresoCentimes(mt.value)){ err.textContent = 'Montant invalide (exemple : 120,00).'; return null; }
-        return { action: 'rembourser', associe: p[0], montant: mt.value, date: dt.value, jeton: jeton };
-      }, 'Retour', function(){ tresoCcaDetail(p, x); });
-    });
-  }
-  function tresoCcaAnnuler(p, x, l){
-    tresoFormOuvrir('Annuler le remboursement', tresoJour(l.date) + ' · ' + tresoEur(l.montant_cts, true) + ' — la ligne est gardée, marquée annulée.', function(f){
-      var motif = tresoInput('text', '', { maxlength: '200', autocomplete: 'off', placeholder: 'Ex. : saisi deux fois' });
-      f.appendChild(tresoChamp('Motif (obligatoire)', motif));
-      tresoFormBoutons(f, 'Confirmer l\'annulation', function(err){
-        if (motif.value.trim().length < 3){ err.textContent = 'Indiquez un motif (3 caractères au moins).'; return null; }
-        return { action: 'annuler_remboursement', cle: l.id_externe, motif: motif.value };
-      }, 'Retour', function(){ tresoCcaDetail(p, x); });
-    });
-  }
   // ---- V2 lot A (19/10/2026) : charges fixes, remunerations, enveloppes, seuil, client, lien automatique ----
   // Tout vient du serveur (e.charges, e.remunerations, e.enveloppes, e.a_transferer, e.clients, e.seuil.detail).
   var TRESO_CAT_CHARGE = TRESO_CAT.depense.filter(function(o){ return ['remunerations', 'cotisations', 'tva'].indexOf(o[0]) === -1; });
@@ -13842,7 +13771,7 @@
     return { champs: [champ, champNv], val: function(){ return sel.value === '__nouveau' ? nv.value.trim() : sel.value; }, initial: clients.indexOf(initial) !== -1 ? initial : '' };
   }
   // ---- Etape 2f (31/10/2026) : banque, rapprochements, comptes inter-societes, table de correspondance ----
-  var TRESO_CAT_ENC = [['abonnement_client', 'Abonnement client'], ['acompte_client', 'Acompte client'], ['vente_ponctuelle', 'Vente ponctuelle'], ['apport_associe', 'Apport d’associé'], ['autre_encaissement', 'Autre encaissement']];
+  var TRESO_CAT_ENC = [['abonnement_client', 'Abonnement client'], ['acompte_client', 'Acompte client'], ['vente_ponctuelle', 'Vente ponctuelle'], ['autre_encaissement', 'Autre encaissement']];
   // Prévisionnel : tout vient du serveur (e.plan, e.seuil) ; aucun calcul de solde ici, seulement la couleur et la largeur de la barre.
   function tresoPvEtat(m, seuil){
     if (m.solde_fin_cts < 0) return ['pv-rouge', 'sous zéro'];
@@ -14097,7 +14026,7 @@
     var c = document.getElementById('treso-content'); if (!c || document.getElementById('treso-v126')) return;
     var v = tresoEl('div', ''); v.id = 'treso-v126';
     var det = document.createElement('details'); det.id = 'treso-details';
-    var sm = document.createElement('summary'); sm.textContent = 'Détails (URSSAF, TVA, comptes courants, banque, charges)'; det.appendChild(sm);
+    var sm = document.createElement('summary'); sm.textContent = 'Détails (URSSAF, TVA, banque, charges)'; det.appendChild(sm);
     while (c.firstChild) det.appendChild(c.firstChild);
     c.appendChild(v); c.appendChild(det);
     T126_RETIRES.forEach(function(id){ var x = document.getElementById(id); if (x) x.classList.add('t126-cache'); });
@@ -14119,8 +14048,13 @@
   function t126Detail(box, e, m, k){
     var parClient = {};
     (m.entrees_recurrentes || []).concat(m.entrees_ponctuelles || []).forEach(function(l){ parClient[l.libelle] = (parClient[l.libelle] || 0) + l.montant_cts; });
+    // 1.27 : abonnements Demonchy en retard comptés ce mois-ci (le serveur les place à aujourd'hui), affichés à part, en rouge.
+    var retards = k === 0 ? t126RetardsDemonchy(e) : [];
+    var aVerifier = retards.reduce(function(s, x){ return s + x.montant_cts; }, 0);
+    if (aVerifier && parClient.Demonchy) parClient.Demonchy -= aVerifier;
     tresoBqKv(box, 'Entrées', tresoEur(m.total_entrees_cts, true));
-    Object.keys(parClient).sort(function(a, b){ return parClient[b] - parClient[a]; }).forEach(function(n){ var r = tresoEl('div', 'treso-cca-ligne'); r.appendChild(tresoEl('span', '', n)); r.appendChild(tresoEl('span', '', tresoEur(parClient[n], true))); box.appendChild(r); });
+    Object.keys(parClient).sort(function(a, b){ return parClient[b] - parClient[a]; }).forEach(function(n){ if (!parClient[n]) return; var r = tresoEl('div', 'treso-cca-ligne'); r.appendChild(tresoEl('span', '', n)); r.appendChild(tresoEl('span', '', tresoEur(parClient[n], true))); box.appendChild(r); });
+    retards.forEach(function(x){ box.appendChild(t126LigneRetard(x)); });
     tresoBqKv(box, 'Sorties', tresoEur(m.total_sorties_cts, true));
     var sd = m.sorties_detail || [], som = function(f){ return sd.filter(f).reduce(function(s, l){ return s + l.montant_cts; }, 0); };
     var sal = sd.filter(function(l){ return /^(remuneration|urssaf):/.test(l.categorie) && l.montant_cts; });
@@ -14144,6 +14078,15 @@
     if (!fl.length && autres) fl = [['Dépenses courantes estimées (moyenne des derniers mois)', null]];
     t126Groupe(box, 'Fournisseurs et autres', autres, fl);
   }
+  // Abonnements Demonchy prévus et pas encore vus en banque. Dès qu'un virement « COM A7 » de 960 € (±1 %) arrive, l'import le
+  // rapproche tout seul (jusqu'à 90 jours de retard) : la ligne n'est plus « à venir », elle disparaît d'ici et repasse en normal.
+  function t126RetardsDemonchy(e){ return (e.a_venir || []).filter(function(x){ return x.en_retard && /^PRV-DEM-ABO-/.test(x.ref || ''); }); }
+  function t126LigneRetard(x){
+    var r = tresoEl('div', 'treso-cca-ligne t126-rouge');
+    r.appendChild(tresoEl('span', '', 'Demonchy · abonnement ' + tresoMoisCourt(String(x.date_prevue).slice(0, 7)) + ' — à vérifier : encaissement pas encore vu en banque'));
+    r.appendChild(tresoEl('span', '', tresoEur(x.montant_cts, true)));
+    return r;
+  }
   function tresoVue126(e){
     t126Monter();
     var v = document.getElementById('treso-v126'); if (!v) return;
@@ -14153,8 +14096,13 @@
     var c1 = tresoEl('div', 'treso-card t126-solde');
     c1.appendChild(tresoEl('div', 't126-solde-l', 'Solde aujourd\'hui'));
     var sv = tresoEl('div', 't126-solde-v' + (s.montant_cts < 0 ? ' treso-neg' : ''), tresoEur(s.montant_cts)); sv.id = 't126-solde'; c1.appendChild(sv);
-    if (f && f.orange) { var a = tresoEl('div', 'treso-fraicheur-orange t126-alerte', f.message); a.setAttribute('role', 'alert'); c1.appendChild(a); }
-    else c1.appendChild(tresoEl('div', 't126-solde-s', f ? ('banque vérifiée le ' + t126ParisJour(f.lue_le) + ' · dernière opération le ' + tresoJourCourt(f.derniere_operation)) : 'banque non branchée'));
+    // 1.27 : orange si le serveur le dit OU si la dernière opération reçue a plus de 3 jours ouvrés (double garde) ; jamais « à jour » sur la seule heure de lecture.
+    var vieille = f && f.jours_ouvres_sans_nouvelle != null && f.jours_ouvres_sans_nouvelle > 3;
+    if (f && (f.orange || vieille)) {
+      var txt = /dernière opération reçue/.test(f.message || '') ? f.message : 'Banque pas à jour : dernière opération reçue le ' + tresoJourCourt(f.derniere_operation) + (vieille ? ' (' + f.jours_ouvres_sans_nouvelle + ' jours ouvrés sans opération)' : '') + (f.dernier_import_echec ? ' ; dernier import en échec' : '');
+      var a = tresoEl('div', 'treso-fraicheur-orange t126-alerte', txt); a.setAttribute('role', 'alert'); c1.appendChild(a);
+    }
+    else c1.appendChild(tresoEl('div', 't126-solde-s', f ? ('banque vérifiée le ' + t126ParisJour(f.lue_le) + ' · dernière opération reçue le ' + tresoJourCourt(f.derniere_operation)) : 'banque non branchée'));
     v.appendChild(c1);
     // 2. Tableau sur 6 mois ; toucher un mois ouvre son détail.
     v.appendChild(tresoEl('div', 'treso-h', 'Les 6 prochains mois'));
@@ -14193,11 +14141,12 @@
       v.appendChild(b); v.appendChild(dd);
     }
     // 4. En retard : seulement les abonnements Demonchy à relancer.
-    var ret = (e.a_venir || []).filter(function(x){ return x.en_retard && /^PRV-DEM-ABO-/.test(x.ref || ''); });
+    var ret = t126RetardsDemonchy(e);
     if (ret.length) {
       v.appendChild(tresoEl('div', 'treso-h', 'En retard · à relancer'));
       var cr = tresoEl('div', 'treso-card');
-      ret.forEach(function(x){ var r = tresoEl('div', 'treso-cca-ligne'); r.appendChild(tresoEl('span', '', 'Demonchy · abonnement ' + tresoMoisCourt(String(x.date_prevue).slice(0, 7)) + ' (prévu le ' + tresoJourCourt(x.date_prevue) + ')')); r.appendChild(tresoEl('span', '', tresoEur(x.montant_cts, true))); cr.appendChild(r); });
+      cr.appendChild(tresoEl('p', 'treso-f-sub', 'Comptés comme encaissés en ' + tresoMoisNom(String(e.aujourdhui).slice(0, 7)) + '.'));
+      ret.forEach(function(x){ cr.appendChild(t126LigneRetard(x)); });
       v.appendChild(cr);
     }
   }
@@ -14219,8 +14168,6 @@
     }
     var pb = e.pense_bete || [], reste = pb.filter(function(x){ return !x.coche; }).length;
     if (pb.length) ligne('Pense-bête abonnements', reste ? String(reste) : '✓', reste ? reste + ' action' + (reste > 1 ? 's' : '') + ' à faire sur ' + pb.length : 'Tout est fait', tresoPenseBete);
-    var pa = e.paye_autre_societe;
-    if (pa) ligne('Payé par une autre société', tresoEur(pa.total_propose_cts), pa.proposees.length + ' sans débit · ' + pa.a_refacturer.length + ' à refacturer', tresoPayeAutre);
     var v = e.voiture;
     if (v && v.achat) ligne('Voiture (Audi)', v.achat.a_renseigner ? 'À renseigner' : tresoEur(v.achat.montant_cts), 'Achat prévu le ' + tresoJourCourt(v.achat.date) + (v.achat.date_supposee ? ' (supposée)' : ''), tresoVoiture);
   }
@@ -14241,41 +14188,6 @@
           f.appendChild(b);
         });
       });
-      var bf = tresoEl('button', 'treso-btn', 'Fermer'); bf.type = 'button'; bf.style.width = '100%'; bf.style.marginTop = '14px'; bf.addEventListener('click', tresoFormFermer); f.appendChild(bf);
-    });
-  }
-  function tresoPayeAutre(){
-    var a = (tresoEtat || {}).paye_autre_societe; if (!a) return;
-    tresoFormOuvrir('Payé par une autre société', 'Factures au nom de M22 sans débit sur le compte M22 après 7 jours. Rien n’est changé sans votre validation.', function(f){
-      tresoBqKv(f, 'Dû à DMROOM aujourd’hui', tresoEur(a.du_dmroom_cts));
-      tresoBqKv(f, 'Si tout est validé', tresoEur(a.du_dmroom_si_valide_cts));
-      if (a.ouverture_dmroom_a_renseigner) f.appendChild(tresoEl('div', 'treso-alerte', 'Solde d’ouverture de DMROOM au 30/09 à renseigner : tant qu’il manque, ce total ne dit pas ce que M22 doit vraiment.'));
-      f.appendChild(tresoEl('div', 'treso-bloc-t', 'À valider · ' + a.proposees.length + ' · ' + tresoEur(a.total_propose_cts)));
-      if (!a.proposees.length) f.appendChild(tresoEl('div', 'treso-empty', 'Rien à valider.'));
-      a.proposees.forEach(function(c){
-        var d = tresoEl('div', 'treso-card treso-det');
-        d.appendChild(tresoEl('div', 'treso-det-n', c.libelle)); d.appendChild(tresoEl('div', 'treso-det-m', tresoEur(c.montant_cts)));
-        d.appendChild(tresoEl('div', 'treso-r-sub', 'Facture du ' + tresoJourCourt(c.date) + ' · sans débit depuis ' + c.jours + ' jours' + (c.echeance ? ' · échéance prévue le ' + tresoJourCourt(c.echeance) : '')));
-        var acts = tresoEl('div', 'treso-det-a');
-        var ok = tresoEl('button', 'treso-btn treso-btn-main', 'Payé par DMROOM'); ok.type = 'button'; tresoBqGeste(ok, { action: 'banque_paye_autre', type: c.type, cle: c.cle, societe: 'DMROOM' });
-        var no = tresoEl('button', 'treso-btn', 'Pas DMROOM'); no.type = 'button'; tresoBqGeste(no, { action: 'banque_paye_autre_ecarter', cle: c.cle });
-        acts.appendChild(ok); acts.appendChild(no); d.appendChild(acts); f.appendChild(d);
-      });
-      function bloc(titre, sous, l){
-        if (!l.length) return;
-        f.appendChild(tresoEl('div', 'treso-bloc-t', titre + ' · ' + l.length)); f.appendChild(tresoEl('p', 'treso-f-sub', sous));
-        l.forEach(function(x){
-          var r = tresoEl('div', 'treso-tva-a');
-          r.appendChild(tresoEl('div', 'treso-det-n', x.libelle));
-          r.appendChild(tresoEl('div', 'treso-r-sub', (x.societe === 'M22VISION' ? '' : x.societe + ' · ') + tresoJourCourt(x.date) + ' · ' + (x.devise === 'EUR' ? tresoEur(x.montant_cts) : (x.montant_cts / 100).toFixed(2).replace('.', ',') + ' ' + x.devise + ' (≈ ' + tresoEur(x.montant_eur_cts) + ')')));
-          if (x.tva_non_recuperable) r.appendChild(tresoEl('div', 'treso-r-sub', 'Facture au nom de ' + x.societe + ' : TVA non récupérable par M22.'));
-          if (x.nom_m22_a_verifier) r.appendChild(tresoEl('div', 'treso-r-sub', 'Rangée chez ' + x.societe + ', mais la pièce porte le nom de M22 : à vérifier.'));
-          f.appendChild(r);
-        });
-      }
-      bloc('À vérifier dans Factures TVA', 'Au nom de M22, sans débit, pas encore validées dans le collecteur.', a.a_verifier);
-      var tot = Object.keys(a.a_refacturer_par_societe || {}).map(function(s){ return s + ' ≈ ' + tresoEur(a.a_refacturer_par_societe[s]); }).join(' · ');
-      bloc('À refacturer ou à basculer', 'Factures d’une autre société pour l’activité de M22, depuis le 01/09. ' + tot + (a.photo_du ? '. Photo du ' + tresoJourCourt(a.photo_du) : '') + '.', a.a_refacturer);
       var bf = tresoEl('button', 'treso-btn', 'Fermer'); bf.type = 'button'; bf.style.width = '100%'; bf.style.marginTop = '14px'; bf.addEventListener('click', tresoFormFermer); f.appendChild(bf);
     });
   }
@@ -14314,9 +14226,7 @@
     var q = e.banque || {};
     box.textContent = '';
     box.style.display = q.branchee ? '' : 'none'; tete.style.display = q.branchee ? '' : 'none';
-    tresoBqCci(e); tresoBqProjets(e);
-    var al = document.getElementById('treso-comptes-alertes');
-    if (al){ al.textContent = ''; (e.alertes_comptes || []).forEach(function(a){ al.appendChild(tresoEl('div', 'treso-alerte', a.message)); }); }
+    tresoBqProjets(e);
     if (!q.branchee) return;
     if (q.alerte_lecture) box.appendChild(tresoEl('div', 'treso-alerte', q.alerte_lecture));
     if (q.alerte) box.appendChild(tresoEl('div', 'treso-alerte', q.alerte.message));
@@ -14328,7 +14238,7 @@
     tresoBqLigne(box, 'Pas trouvé en banque', pt.length ? tresoEur(tot(pt)) : '0', pt.length + ' justificatif' + (pt.length > 1 ? 's' : '') + ' sans opération', pt.length ? ['retard', String(pt.length)] : null, tresoBqPasTrouves);
     tresoBqLigne(box, 'Encaissement non prévu', en.length ? tresoEur(tot(en)) : '0', en.length + ' à classer', en.length ? ['supposee', String(en.length)] : null, tresoBqNonPrevus);
     var att = q.tickets_en_attente || {};
-    tresoBqLigne(box, 'Opérations et correspondances', '›', (att.nombre ? att.nombre + ' ticket' + (att.nombre > 1 ? 's' : '') + ' pas encore débité' + (att.nombre > 1 ? 's' : '') + ' · ' + tresoEur(att.total_cts) : 'tout est à jour'), null, tresoBqOperations);
+    tresoBqLigne(box, 'Opérations et correspondances', '›', (att.nombre ? att.nombre + ' ticket' + (att.nombre > 1 ? 's' : '') + ' pas encore débité' + (att.nombre > 1 ? 's' : '') + ' · ' + tresoEur(att.total_cts) : 'aucun ticket en attente de débit'), null, tresoBqOperations);
     var lib = document.getElementById('treso-banque-lire');
     if (lib) lib.textContent = 'Lire la banque ›';
   }
@@ -14388,13 +14298,12 @@
   function tresoBqClasser(o, entree){
     var soc = ((tresoEtat || {}).banque || {}).societes || ['DMROOM'];
     tresoFormOuvrir(entree ? 'Encaissement à classer' : 'Classer sans justificatif', tresoBqOpTexte(o), function(f){
-      var opts = entree ? TRESO_CAT_ENC : TRESO_CAT.depense.concat([['remboursement_associe', 'Remboursement compte courant associé'], ['remboursement_societe', 'Remboursement d’une dette de M22 envers une société']]);
-      var cat = tresoSelect(opts, entree ? 'vente_ponctuelle' : (o.societe_suggeree ? 'remboursement_societe' : 'autres'));
+      // 1.27 : plus de catégories « compte courant » (remboursement associé ou société, apport) : faits avec la comptable.
+      var opts = entree ? TRESO_CAT_ENC : TRESO_CAT.depense;
+      var cat = tresoSelect(opts, entree ? 'vente_ponctuelle' : 'autres');
       f.appendChild(tresoChamp('Catégorie', cat));
-      var ass = tresoSelect([['MATHEO', 'Mathéo'], ['DORIAN', 'Dorian']], 'MATHEO'), so = tresoSelect(soc.map(function(s){ return [s, s]; }), o.societe_suggeree || soc[0]);
-      var cAss = tresoChamp('Associé', ass), cSo = tresoChamp('Société', so);
       var cl = tresoInput('text', o.client || '', { maxlength: '60', autocomplete: 'off', placeholder: 'Nom du client' }), cCl = tresoChamp('Client', cl);
-      f.appendChild(cAss); f.appendChild(cSo); if (entree) f.appendChild(cCl);
+      if (entree) f.appendChild(cCl);
       var chan = tresoInput('text', o.chantier || '', { maxlength: '40', autocomplete: 'off', placeholder: 'Ex. : Aurelio' });
       f.appendChild(tresoChamp('Chantier (facultatif)', chan));
       var proj = tresoBqSelectProjet(''); f.appendChild(tresoChamp('Projet (facultatif)', proj));
@@ -14402,12 +14311,8 @@
       var conf = entree ? null : tresoSeg([['non', 'Sûr'], ['oui', 'À confirmer par la comptable']], o.a_confirmer ? 'oui' : 'non');
       if (conf) f.appendChild(conf.el);
       if (att) f.appendChild(att.el);
-      function maj(){ cAss.style.display = cat.value === 'remboursement_associe' ? '' : 'none'; cSo.style.display = cat.value === 'remboursement_societe' ? '' : 'none'; }
-      cat.addEventListener('change', maj); maj();
       tresoFormBoutons(f, 'Classer', function(){
         var c = { action: 'banque_classer', operation: o.id_externe, categorie: cat.value };
-        if (cat.value === 'remboursement_associe') c.associe = ass.value;
-        if (cat.value === 'remboursement_societe') c.societe = so.value;
         if (entree && cl.value.trim()) c.client = cl.value;
         if (chan.value.trim()) c.chantier = chan.value;
         if (proj.value) c.projet = proj.value;
@@ -14527,70 +14432,6 @@
       if (p.prevu_entrees_cts || p.prevu_sorties_cts) tresoBqKv(f, 'Encore prévu', tresoEur(p.prevu_entrees_cts) + ' / ' + tresoEur(-p.prevu_sorties_cts));
       p.lignes.forEach(function(l){ var r = tresoEl('div', 'treso-cca-ligne'); r.appendChild(tresoEl('span', '', tresoJourCourt(l.date) + ' · ' + l.libelle)); r.appendChild(tresoEl('span', '', tresoEur(l.montant_cts, true))); f.appendChild(r); });
       var bf = tresoEl('button', 'treso-btn', 'Fermer'); bf.type = 'button'; bf.style.width = '100%'; bf.style.marginTop = '14px'; bf.addEventListener('click', tresoFormFermer); f.appendChild(bf);
-    });
-  }
-  // Solde d'ouverture au 30/09 d'un compte courant : vide = à renseigner ; l'ancienne saisie est gardée.
-  function tresoBqOuverture(compte, nom, val, retour){
-    var jeton = tresoJeton();
-    tresoFormOuvrir('Solde d’ouverture de ' + nom, 'Au 30/09/2026, donné par la comptable. Positif : la société doit cette somme. Laisser vide si inconnu.', function(f){
-      var mt = tresoInput('text', val == null ? '' : tresoMontantSaisie(val), { inputmode: 'text', autocomplete: 'off', placeholder: 'À renseigner' });
-      f.appendChild(tresoChamp('Solde d’ouverture (€)', mt));
-      tresoFormBoutons(f, 'Enregistrer', function(){ return { action: 'banque_solde_ouverture', compte: compte, montant: mt.value.trim(), jeton: jeton }; }, 'Retour', retour);
-    });
-  }
-  function tresoBqBoutonOuverture(f, compte, nom, c, retour){
-    tresoBqKv(f, 'Solde d’ouverture au 30/09', c.ouverture_a_renseigner ? 'à renseigner' : tresoEur(c.ouverture_cts));
-    var b = tresoEl('button', 'treso-btn', c.ouverture_a_renseigner ? 'Renseigner le solde d’ouverture' : 'Modifier le solde d’ouverture'); b.type = 'button'; b.style.width = '100%'; b.style.margin = '8px 0';
-    b.addEventListener('click', function(){ tresoBqOuverture(compte, nom, c.ouverture_cts, retour); }); f.appendChild(b);
-  }
-  function tresoBqCci(e){
-    var box = document.getElementById('treso-cci'); if (!box) return;
-    var l = (e.banque || {}).comptes_societes || [];
-    box.textContent = ''; box.style.display = l.length ? '' : 'none';
-    l.forEach(function(c){
-      var doit = c.du_cts >= 0;
-      tresoBqLigne(box, doit ? 'M22 doit à ' + c.societe : c.societe + ' doit à M22', tresoEur(Math.abs(c.du_cts)), c.lignes.length + ' mouvement' + (c.lignes.length > 1 ? 's' : '') + ' · avancé ' + tresoEur(c.avance_cts), c.ouverture_a_renseigner ? ['supposee', 'Ouverture ?'] : null, function(){ tresoBqCciDetail(c); });
-    });
-  }
-  function tresoBqCciDetail(c){
-    tresoFormOuvrir('Compte courant ' + c.societe, 'Dépenses de M22 payées par ' + c.societe + ', moins les remboursements. Rien n’est jamais supprimé.', function(f){
-      tresoBqKv(f, c.du_cts >= 0 ? 'M22 doit à ' + c.societe : c.societe + ' doit à M22', tresoEur(Math.abs(c.du_cts)));
-      tresoBqBoutonOuverture(f, c.societe, c.societe, c, function(){ tresoBqCciDetail(c); });
-      c.lignes.forEach(function(l){
-        var r = tresoEl('div', 'treso-cca-ligne');
-        r.appendChild(tresoEl('span', '', tresoJourCourt(l.date) + ' · ' + (l.type === 'remboursement' ? 'Remboursement de dette' + (l.a_confirmer ? ' (à confirmer par la comptable)' : '') : l.libelle)));
-        r.appendChild(tresoEl('span', '', tresoEur(l.montant_cts, true)));
-        if (l.type === 'remboursement' && /^saisie:/.test(l.id_externe)){
-          var an = tresoEl('button', 'treso-link', 'Annuler'); an.type = 'button'; an.style.minHeight = '0'; an.style.padding = '0';
-          an.addEventListener('click', function(){ tresoBqCciAnnuler(c, l); }); r.appendChild(an);
-        }
-        f.appendChild(r);
-      });
-      var acts = tresoEl('div', 'treso-acts-v');
-      if (c.du_cts > 0){ var br = tresoEl('button', 'treso-btn treso-btn-main', 'Rembourser ' + c.societe); br.type = 'button'; br.addEventListener('click', function(){ tresoBqCciRembourser(c); }); acts.appendChild(br); }
-      var bf = tresoEl('button', 'treso-btn', 'Fermer'); bf.type = 'button'; bf.addEventListener('click', tresoFormFermer); acts.appendChild(bf);
-      f.appendChild(acts);
-    });
-  }
-  function tresoBqCciRembourser(c){
-    var jeton = tresoJeton();
-    tresoFormOuvrir('Rembourser ' + c.societe, 'Au plus ' + tresoEur(c.du_cts) + '.', function(f){
-      var mt = tresoInput('text', tresoMontantSaisie(c.du_cts), { inputmode: 'decimal', autocomplete: 'off' }), dt = tresoInput('date', tresoAujourdhui(), { max: tresoAujourdhui() });
-      f.appendChild(tresoChamp('Montant remboursé (€)', mt)); f.appendChild(tresoChamp('Date du virement', dt));
-      tresoFormBoutons(f, 'Enregistrer le remboursement', function(err){
-        if (!tresoCentimes(mt.value)){ err.textContent = 'Montant invalide (exemple : 120,00).'; return null; }
-        return { action: 'banque_rembourser_societe', societe: c.societe, montant: mt.value, date: dt.value, jeton: jeton };
-      }, 'Retour', function(){ tresoBqCciDetail(c); });
-    });
-  }
-  function tresoBqCciAnnuler(c, l){
-    tresoFormOuvrir('Annuler le remboursement', tresoJour(l.date) + ' · ' + tresoEur(l.montant_cts, true) + ' — la ligne est gardée, marquée annulée.', function(f){
-      var motif = tresoInput('text', '', { maxlength: '200', autocomplete: 'off', placeholder: 'Ex. : saisi deux fois' });
-      f.appendChild(tresoChamp('Motif (obligatoire)', motif));
-      tresoFormBoutons(f, 'Confirmer l\'annulation', function(err){
-        if (motif.value.trim().length < 3){ err.textContent = 'Indiquez un motif (3 caractères au moins).'; return null; }
-        return { action: 'banque_annuler_remb_societe', cle: l.id_externe, motif: motif.value };
-      }, 'Retour', function(){ tresoBqCciDetail(c); });
     });
   }
   function tresoReprendre(){
