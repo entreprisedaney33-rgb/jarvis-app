@@ -9463,8 +9463,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.27';
-  var BUILD = 126;
+  var APPV_LABO = '1.28';
+  var BUILD = 127;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -12764,13 +12764,13 @@
   // refait le calcul et fait foi).
   var tresoview = document.getElementById('tresoview');
   var API_TRESO = 'https://n8n-self-hosted-t0pz.onrender.com/webhook/jarvis-treso-onglet';
-  // 3 scenarios (19/11/2026) : « pessimiste » = le reel (webhook de l'onglet) ; « realiste » et « optimiste » = le reel
-  // + des contrats espérés, calculés par le workflow LECTURE SEULE « Trésorerie · Scénarios ». En simulation, aucune écriture.
+  // 1.28 (04/12/2026) : 2 scenarios. « Signé » (clé interne 'pessimiste') = le signé ou le certain (webhook de l'onglet) ;
+  // « Potentiel » = Signé + les contrats espérés, calculés par le workflow LECTURE SEULE « Trésorerie · Scénarios ».
+  // « Réaliste » désactivé (identique à Signé depuis la signature d'Azura, décision de Dorian du 04/12). En simulation, aucune écriture.
   var API_TRESO_SCN = 'https://n8n-self-hosted-t0pz.onrender.com/webhook/jarvis-treso-scenarios';
   var tresoScenario = 'pessimiste';
   var TRESO_SCN_NOTE = {
-    realiste: 'Simulation « Réaliste » : le réel + les contrats espérés (Azura). Rien n’est enregistré, rien ne peut être modifié ici.',
-    optimiste: 'Simulation « Optimiste » : le réaliste + Aphrodix et la vente des véhicules Devinci à Saint-Barthélemy. Rien n’est enregistré, rien ne peut être modifié ici.'
+    potentiel: 'Simulation « Potentiel » : le signé + Aphrodix et la vente des véhicules Devinci à Saint-Barthélemy. Rien n’est enregistré, rien ne peut être modifié ici.'
   };
   var tresoEtat = null, tresoEnVol = false, tresoFiltre = 'entrees', tresoPeriode = 12, tresoOuverts = {};
   var TRESO_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -12846,7 +12846,7 @@
     var url = API_TRESO;
     if (tresoScenario !== 'pessimiste'){
       // Simulation : lecture seule. Toute écriture est refusée ici, avant même d'atteindre le réseau.
-      if (payload.action !== 'etat'){ onErr('Simulation : rien ne peut être modifié. Repasse sur « Pessimiste (réel) » pour agir.'); return; }
+      if (payload.action !== 'etat'){ onErr('Simulation : rien ne peut être modifié. Repasse sur « Signé » pour agir.'); return; }
       url = API_TRESO_SCN; payload = { action: 'etat', scenario: tresoScenario };
     }
     postDevisWeb(url, payload, function(j){
@@ -14448,7 +14448,7 @@
   function tresoScnRendre(){
     var bar = document.getElementById('treso-scn-bar'), note = document.getElementById('treso-scn-note');
     bar.textContent = '';
-    var seg = tresoSeg([['pessimiste', 'Pessimiste (réel)'], ['realiste', 'Réaliste'], ['optimiste', 'Optimiste']], tresoScenario, function(v){
+    var seg = tresoSeg([['pessimiste', 'Signé'], ['potentiel', 'Potentiel']], tresoScenario, function(v){
       if (v === tresoScenario) return;
       tresoScenario = v; tresoEtat = null; tresoEnVol = false;
       tresoScnRendre(); tresoCharger();
