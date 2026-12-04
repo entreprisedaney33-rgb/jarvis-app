@@ -2676,6 +2676,27 @@
   /* 1.22 : fraîcheur de la banque */
   .treso-fraicheur{font-size:13px; line-height:1.35; color:var(--tr-muted); margin:0 4px 10px; overflow-wrap:anywhere}
   .treso-fraicheur-orange{color:#FF9F0A; background:rgba(255,159,10,.14); border-radius:10px; padding:8px 10px; margin:0 0 12px; font-weight:600}
+  /* 1.26 (04/12/2026) : écran simplifié */
+  .t126-cache{display:none !important}
+  .t126-solde-l{font-size:15px; color:var(--tr-muted)}
+  .t126-solde-v{font-size:38px; font-weight:700; letter-spacing:-.5px; margin:2px 0 4px; overflow-wrap:anywhere}
+  .t126-solde-s{font-size:12.5px; color:var(--tr-muted)}
+  .t126-alerte{margin:6px 0 0; font-size:13px}
+  .t126-tab{padding:4px 10px}
+  .t126-l{display:grid; grid-template-columns:1.05fr 1fr 1fr 1.1fr; gap:4px; width:100%; align-items:center; padding:11px 0; border:0; border-bottom:1px solid rgba(255,255,255,.08); background:none; color:inherit; font:inherit; font-size:13.5px; text-align:right; cursor:pointer; -webkit-tap-highlight-color:transparent; font-variant-numeric:tabular-nums}
+  .t126-l > span{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .t126-l > span:first-child{text-align:left; font-weight:600}
+  .t126-th{font-size:11.5px; color:var(--tr-muted); cursor:default; padding:6px 0}
+  .t126-th > span:first-child{font-weight:400}
+  .t126-det{padding:4px 0 10px; border-bottom:1px solid rgba(255,255,255,.08)}
+  .t126-det .treso-cca-ligne span, .t126-gd .treso-cca-ligne span, #treso-v126 .treso-cca-ligne span{min-width:0; overflow-wrap:anywhere; white-space:normal; text-overflow:clip}
+  .t126-g{width:100%; border:0; background:none; color:inherit; font:inherit; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent}
+  .t126-g > span:first-child{text-align:left}
+  .t126-gd{padding-left:10px; font-size:13px; opacity:.9}
+  .t126-reste{margin-top:12px}
+  #treso-details{margin-top:16px}
+  #treso-details > summary{cursor:pointer; padding:12px 4px; font-weight:600; color:var(--tr-muted); list-style-position:inside}
+  #treso-details #treso-comptes-h, #treso-details #treso-cca, #treso-details #treso-cci{display:block !important}
   .treso-alerte b{color:var(--tr-warn-ink)}
   .treso-cca-ligne{display:flex; justify-content:space-between; gap:10px; font-size:14px; padding:6px 0; border-bottom:0.5px solid var(--tr-line)}
   .treso-cca-ligne span:first-child{flex:1; min-width:0; color:var(--tr-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -9447,8 +9468,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.24';
-  var BUILD = 124;
+  var APPV_LABO = '1.26';
+  var BUILD = 125;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -12932,6 +12953,7 @@
     tresoRepartition('treso-rep-ponc', e.repartition_ponctuels, true);
     tresoFraicheur(e); tresoRecurrent(e); tresoObjectif(e); tresoZeroLigne(e); tresoTableaux(e); tresoTvaCarte(e); tresoSocietesCarte(e);
     tresoRepartition('treso-rep', e.repartition, false);
+    tresoVue126(e);
   }
 
   // 6. Courbe : periode 3/6/12 mois, repere aujourd'hui, valeur au toucher
@@ -14065,6 +14087,119 @@
     box.appendChild(tresoEl('div', 'treso-bloc-t', 'Prochaines échéances'));
     liste.slice(0, 3).forEach(function(p){ box.appendChild(tresoLigne(p)); });
     if (liste.length > 3){ var b = tresoEl('button', 'treso-link', 'Tout voir (' + liste.length + ')'); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.addEventListener('click', function(){ tresoAvenirBasculer(true); }); box.appendChild(b); }
+  }
+  // ---- 1.26 (04/12/2026, décision de Dorian) : écran simplifié. Solde du jour, tableau sur 6 mois, reste à signer, en retard ;
+  // tout l'ancien écran passe replié sous « Détails » (sauf « À venir » et « Dépenses reprises », retirés de l'affichage, gardés dans les calculs).
+  var T126_RETIRES = ['treso-fraicheur', 'treso-recurrent', 'treso-objectif', 'treso-objectif-det', 'treso-pv-tuiles', 'treso-zero-ligne', 'treso-pv-liste',
+    'treso-voir-courbe', 'treso-courbe-bloc', 'treso-retard', 'treso-avenir', 'treso-reprise-info', 'treso-justifs'];
+  var t126Ouverts = {};
+  function t126Monter(){
+    var c = document.getElementById('treso-content'); if (!c || document.getElementById('treso-v126')) return;
+    var v = tresoEl('div', ''); v.id = 'treso-v126';
+    var det = document.createElement('details'); det.id = 'treso-details';
+    var sm = document.createElement('summary'); sm.textContent = 'Détails (URSSAF, TVA, comptes courants, banque, charges)'; det.appendChild(sm);
+    while (c.firstChild) det.appendChild(c.firstChild);
+    c.appendChild(v); c.appendChild(det);
+    T126_RETIRES.forEach(function(id){ var x = document.getElementById(id); if (x) x.classList.add('t126-cache'); });
+    var s = document.getElementById('treso-solde'); if (s && s.parentNode) s.parentNode.classList.add('t126-cache');
+    ['treso-pv-tuiles', 'treso-filtre', 'treso-reprendre'].forEach(function(id){ var x = document.getElementById(id); if (x && x.closest('.treso-h')) x.closest('.treso-h').classList.add('t126-cache'); });
+    var k = det.querySelector('.treso-kpis'); if (k) k.classList.add('t126-cache');
+  }
+  function t126ParisJour(iso){
+    try { var p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit' }).format(new Date(iso)); return p; } catch (err) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }
+  }
+  function t126Groupe(box, titre, cts, lignes){
+    var b = tresoEl('button', 'treso-cca-ligne t126-g'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+    b.appendChild(tresoEl('span', '', titre + (lignes.length ? ' ›' : ''))); b.appendChild(tresoEl('span', '', tresoEur(cts, true)));
+    var d = tresoEl('div', 't126-gd'); d.style.display = 'none';
+    lignes.forEach(function(l){ var r = tresoEl('div', 'treso-cca-ligne'); r.appendChild(tresoEl('span', '', l[0])); r.appendChild(tresoEl('span', '', l[1] === null ? '' : tresoEur(l[1], true))); d.appendChild(r); });
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); var o = d.style.display === 'none'; d.style.display = o ? '' : 'none'; b.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+    box.appendChild(b); box.appendChild(d);
+  }
+  function t126Detail(box, e, m, k){
+    var parClient = {};
+    (m.entrees_recurrentes || []).concat(m.entrees_ponctuelles || []).forEach(function(l){ parClient[l.libelle] = (parClient[l.libelle] || 0) + l.montant_cts; });
+    tresoBqKv(box, 'Entrées', tresoEur(m.total_entrees_cts, true));
+    Object.keys(parClient).sort(function(a, b){ return parClient[b] - parClient[a]; }).forEach(function(n){ var r = tresoEl('div', 'treso-cca-ligne'); r.appendChild(tresoEl('span', '', n)); r.appendChild(tresoEl('span', '', tresoEur(parClient[n], true))); box.appendChild(r); });
+    tresoBqKv(box, 'Sorties', tresoEur(m.total_sorties_cts, true));
+    var sd = m.sorties_detail || [], som = function(f){ return sd.filter(f).reduce(function(s, l){ return s + l.montant_cts; }, 0); };
+    var sal = sd.filter(function(l){ return /^(remuneration|urssaf):/.test(l.categorie) && l.montant_cts; });
+    // Frais km + loyers : les charges mensuelles « Frais kilométriques » et « Loyer de bureau » (sans TVA), à partir de leur début (01/2027).
+    var o = e.objectif_commercial || {}, ch = o.charges || [], RE = /^(Frais kilométriques|Loyer de bureau)/;
+    var kl = m.mois >= '2027-01' ? ch.filter(function(c){ return RE.test(c.poste); }) : [];
+    var klTot = -kl.reduce(function(s, c){ return s + c.ttc_cts; }, 0);
+    var fixes = som(function(l){ return l.categorie === 'charges_fixes'; }) - klTot;
+    var fixesL = ch.filter(function(c){ return !RE.test(c.poste) && c.frequence === 'mensuel'; }).map(function(c){ return [c.poste, -c.ttc_cts]; });
+    var tva = som(function(l){ return l.categorie === 'tva_a_reverser'; });
+    var autres = m.total_sorties_cts - som(function(l){ return /^(remuneration|urssaf):/.test(l.categorie); }) - klTot - fixes - tva;
+    t126Groupe(box, 'Salaires + URSSAF', som(function(l){ return /^(remuneration|urssaf):/.test(l.categorie); }), sal.map(function(l){ return [l.libelle, l.montant_cts]; }));
+    t126Groupe(box, 'Frais km + loyers', klTot, kl.map(function(c){ return [c.poste + ' (sans URSSAF ni TVA)', -c.ttc_cts]; }));
+    t126Groupe(box, 'Charges fixes', fixes, fixesL.length ? fixesL.concat([['Montants mensuels TTC ; un mois peut en compter un peu plus ou un peu moins (échéances annuelles, dates).', null]]) : []);
+    var tvaL = [], retard = (e.a_venir || []).filter(function(x){ return x.en_retard && x.origine_type === 'tva'; });
+    if (k === 0) retard.forEach(function(x){ tvaL.push([(x.sous_titre || 'TVA') + ' : prélèvement imminent, date exacte inconnue (attendu vers le 07/12)', x.montant_cts]); });
+    if (m.tva) tvaL.push(['Activité de ' + tresoMoisNom(m.tva.mois) + ', prélevée le ' + tresoJourCourt(m.tva.date_prelevement), -m.tva.prelevement_cts]);
+    t126Groupe(box, 'TVA', tva, tvaL);
+    var fl = (e.a_venir || []).filter(function(x){ return String(x.date_effective || '').slice(0, 7) === m.mois && x.montant_cts < 0 && ['charge', 'remuneration', 'cotisations', 'tva'].indexOf(x.origine_type) === -1; })
+      .map(function(x){ return [x.titre + (x.sous_titre ? ' · ' + x.sous_titre : ''), x.montant_cts]; });
+    if (!fl.length && autres) fl = [['Dépenses courantes estimées (moyenne des derniers mois)', null]];
+    t126Groupe(box, 'Fournisseurs et autres', autres, fl);
+  }
+  function tresoVue126(e){
+    t126Monter();
+    var v = document.getElementById('treso-v126'); if (!v) return;
+    v.textContent = '';
+    // 1. Solde du jour et état de la banque.
+    var s = e.solde || {}, f = (e.banque || {}).fraicheur;
+    var c1 = tresoEl('div', 'treso-card t126-solde');
+    c1.appendChild(tresoEl('div', 't126-solde-l', 'Solde aujourd\'hui'));
+    var sv = tresoEl('div', 't126-solde-v' + (s.montant_cts < 0 ? ' treso-neg' : ''), tresoEur(s.montant_cts)); sv.id = 't126-solde'; c1.appendChild(sv);
+    if (f && f.orange) { var a = tresoEl('div', 'treso-fraicheur-orange t126-alerte', f.message); a.setAttribute('role', 'alert'); c1.appendChild(a); }
+    else c1.appendChild(tresoEl('div', 't126-solde-s', f ? ('banque vérifiée le ' + t126ParisJour(f.lue_le) + ' · dernière opération le ' + tresoJourCourt(f.derniere_operation)) : 'banque non branchée'));
+    v.appendChild(c1);
+    // 2. Tableau sur 6 mois ; toucher un mois ouvre son détail.
+    v.appendChild(tresoEl('div', 'treso-h', 'Les 6 prochains mois'));
+    var t = tresoEl('div', 'treso-card t126-tab'), h = tresoEl('div', 't126-l t126-th');
+    ['Mois', 'Entrées', 'Sorties', 'Fin de mois'].forEach(function(x){ h.appendChild(tresoEl('span', '', x)); }); t.appendChild(h);
+    (e.plan || []).slice(0, 6).forEach(function(m, k){
+      var r = tresoEl('button', 't126-l'); r.type = 'button';
+      r.appendChild(tresoEl('span', 't126-m', tresoMoisCourt(m.mois) + ' ›'));
+      r.appendChild(tresoEl('span', '', tresoEuros0(m.total_entrees_cts)));
+      r.appendChild(tresoEl('span', '', tresoEuros0(m.total_sorties_cts)));
+      r.appendChild(tresoEl('span', m.solde_fin_cts < 0 ? 'treso-neg' : '', tresoEuros0(m.solde_fin_cts)));
+      var d = tresoEl('div', 't126-det'), ouvert = !!t126Ouverts[m.mois];
+      d.style.display = ouvert ? '' : 'none'; if (ouvert) t126Detail(d, e, m, k);
+      r.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+      r.addEventListener('click', function(){ ouvert = !ouvert; t126Ouverts[m.mois] = ouvert; d.textContent = ''; if (ouvert) t126Detail(d, e, m, k); d.style.display = ouvert ? '' : 'none'; r.setAttribute('aria-expanded', ouvert ? 'true' : 'false'); });
+      t.appendChild(r); t.appendChild(d);
+    });
+    v.appendChild(t);
+    // 3. Reste à signer : besoin du mois de référence moins le récurrent signé ; affiché dès 02/2027 (Azura compris).
+    var o = e.objectif_commercial;
+    if (o) {
+      var serie = ((e.recurrent_mensuel || {}).serie || []), cible = serie.filter(function(x){ return x.mois >= '2027-02'; })[0];
+      var signeC = cible ? cible.ht_cts : o.signe_cts, reste = Math.max(0, o.besoin_cts - signeC);
+      var b = tresoEl('button', 'treso-rec t126-reste'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+      b.appendChild(tresoEl('div', 'treso-rec-l', 'Reste à signer'));
+      b.appendChild(tresoEl('div', 'treso-rec-v', reste ? tresoEur(reste) + ' HT / mois' : 'Objectif atteint'));
+      b.appendChild(tresoEl('div', 'treso-rec-s', (cible ? 'à partir de ' + tresoMoisNom(cible.mois) + ' (Azura compris) · ' + tresoMoisNom(o.mois) + ' : ' + tresoEur(o.reste_cts) : '') + ' ›'));
+      var dd = tresoEl('div', 'treso-card t126-gd'); dd.style.display = 'none';
+      var RE = /^(Frais kilométriques|Loyer de bureau)/, kl = o.charges.filter(function(c){ return RE.test(c.poste); }), au = o.charges.filter(function(c){ return !RE.test(c.poste); });
+      var tot = function(l){ return l.reduce(function(s, c){ return s + c.ht_cts; }, 0); };
+      [['Salaires nets', o.salaires_cts], ['URSSAF (43 %)', o.urssaf_cts], ['Frais km + loyers', tot(kl)], ['Charges fixes HT', tot(au)], ['Besoin', o.besoin_cts],
+        ['Récurrent signé HT' + (cible ? ' (' + tresoMoisNom(cible.mois) + ')' : ''), -signeC], ['Reste à signer', reste]].forEach(function(x, k){
+        if (k === 4 || k === 6) tresoBqKv(dd, x[0], tresoEur(x[1])); else { var r = tresoEl('div', 'treso-cca-ligne'); r.appendChild(tresoEl('span', '', x[0])); r.appendChild(tresoEl('span', '', tresoEur(x[1]))); dd.appendChild(r); }
+      });
+      b.addEventListener('click', function(){ var op = dd.style.display === 'none'; dd.style.display = op ? '' : 'none'; b.setAttribute('aria-expanded', op ? 'true' : 'false'); });
+      v.appendChild(b); v.appendChild(dd);
+    }
+    // 4. En retard : seulement les abonnements Demonchy à relancer.
+    var ret = (e.a_venir || []).filter(function(x){ return x.en_retard && /^PRV-DEM-ABO-/.test(x.ref || ''); });
+    if (ret.length) {
+      v.appendChild(tresoEl('div', 'treso-h', 'En retard · à relancer'));
+      var cr = tresoEl('div', 'treso-card');
+      ret.forEach(function(x){ var r = tresoEl('div', 'treso-cca-ligne'); r.appendChild(tresoEl('span', '', 'Demonchy · abonnement ' + tresoMoisCourt(String(x.date_prevue).slice(0, 7)) + ' (prévu le ' + tresoJourCourt(x.date_prevue) + ')')); r.appendChild(tresoEl('span', '', tresoEur(x.montant_cts, true))); cr.appendChild(r); });
+      v.appendChild(cr);
+    }
   }
   // ---- 1.22 (16/11/2026) : fraîcheur de la banque, en haut de l'onglet ----
   function tresoFraicheur(e){
