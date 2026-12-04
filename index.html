@@ -2695,6 +2695,19 @@
   .t126-gd{padding-left:10px; font-size:13px; opacity:.9}
   .t126-reste{margin-top:12px}
   .t126-rouge span, .t126-rouge span:first-child{color:#FF453A !important; font-weight:600}
+  .t129-l{display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.08)}
+  .t129-l:last-child{border-bottom:0}
+  .t129-i{flex:1 1 auto; min-width:0}
+  .t129-n{font-weight:600; font-size:14.5px; overflow-wrap:anywhere}
+  .t129-s{font-size:12.5px; color:var(--tr-muted); margin-top:2px}
+  .t129-bs{flex:0 0 auto; display:flex; gap:6px}
+  .t129-b{font:inherit; font-size:13px; font-weight:600; padding:7px 9px; border-radius:14px; border:1px solid rgba(255,255,255,.28); background:none; color:inherit; cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent}
+  .t129-b.t129-ok{background:#0A84FF; border-color:#0A84FF; color:#fff}
+  .t129-b:disabled{opacity:.5}
+  .t129-vide{font-size:13.5px; color:var(--tr-muted); padding:6px 0}
+  .t129-bandeau{position:fixed; left:12px; right:12px; bottom:calc(96px + env(safe-area-inset-bottom)); z-index:9999; display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:14px; background:#2C2C2E; color:#fff; font-size:14px; box-shadow:0 6px 24px rgba(0,0,0,.5)}
+  .t129-bandeau > span{flex:1 1 auto; min-width:0; overflow-wrap:anywhere}
+  .t129-bandeau button{flex:0 0 auto; font:inherit; font-weight:700; color:#0A84FF; background:none; border:1px solid #0A84FF; border-radius:12px; padding:6px 12px; cursor:pointer}
   #treso-details{margin-top:16px}
   #treso-details > summary{cursor:pointer; padding:12px 4px; font-weight:600; color:var(--tr-muted); list-style-position:inside}  .treso-alerte b{color:var(--tr-warn-ink)}
   .treso-cca-ligne{display:flex; justify-content:space-between; gap:10px; font-size:14px; padding:6px 0; border-bottom:0.5px solid var(--tr-line)}
@@ -9463,8 +9476,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.28';
-  var BUILD = 127;
+  var APPV_LABO = '1.29';
+  var BUILD = 128;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -14087,6 +14100,51 @@
     r.appendChild(tresoEl('span', '', tresoEur(x.montant_cts, true)));
     return r;
   }
+  // ---- 1.29 (04/12/2026) : affaires en « Potentiel » ; ✓ Signé / ✗ Perdu, annulables pendant 10 secondes ----
+  var t129Annul = null;
+  function t129Quand(a){
+    var j = function(d){ return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); };
+    if (!a.recurrent) return j(a.debut);
+    return a.debut.slice(0, 4) === a.fin.slice(0, 4) ? a.debut.slice(5, 7) + '→' + a.fin.slice(5, 7) + '/' + a.fin.slice(0, 4) : a.debut.slice(5, 7) + '/' + a.debut.slice(0, 4) + '→' + a.fin.slice(5, 7) + '/' + a.fin.slice(0, 4);
+  }
+  function t129Fermer(){ if (t129Annul){ clearTimeout(t129Annul.t); if (t129Annul.el.parentNode) t129Annul.el.parentNode.removeChild(t129Annul.el); t129Annul = null; } }
+  function t129Bandeau(a, geste){
+    t129Fermer();
+    var el = tresoEl('div', 't129-bandeau'); el.setAttribute('role', 'status');
+    el.appendChild(tresoEl('span', '', (geste === 'signe' ? 'Signé : ' : 'Perdu : ') + a.affaire));
+    var b = tresoEl('button', '', 'Annuler'); b.type = 'button'; el.appendChild(b);
+    document.body.appendChild(el);
+    t129Annul = { el: el, t: setTimeout(t129Fermer, 10000) };
+    b.addEventListener('click', function(){
+      clearTimeout(t129Annul.t); b.disabled = true;
+      tresoPost({ action: 'banque_potentiel', geste: 'annuler', affaire: a.affaire, refs: a.refs }, function(j){ t129Fermer(); tresoAfficher(j.etat); toast('Annulé.', 1800); },
+        function(msg){ t129Fermer(); toast(msg || 'Annulation impossible.'); });
+    });
+  }
+  function t129Potentiel(v, e){
+    v.appendChild(tresoEl('div', 'treso-h', 'Potentiel · pas encore signé'));
+    var c = tresoEl('div', 'treso-card'); c.id = 't129-potentiel';
+    if (!e.potentiel.length) c.appendChild(tresoEl('div', 't129-vide', 'Aucune affaire en cours'));
+    e.potentiel.forEach(function(a){
+      var r = tresoEl('div', 't129-l'), i = tresoEl('div', 't129-i');
+      i.appendChild(tresoEl('div', 't129-n', a.affaire));
+      i.appendChild(tresoEl('div', 't129-s', t129Quand(a) + ' · ' + (a.recurrent ? tresoEuros0(a.mensuel_ttc_cts) + '/mois' : tresoEuros0(a.total_ttc_cts)) + ' TTC'));
+      r.appendChild(i);
+      var bs = tresoEl('div', 't129-bs');
+      var ok = tresoEl('button', 't129-b t129-ok', '✓ Signé'), ko = tresoEl('button', 't129-b', '✗ Perdu');
+      [ok, ko].forEach(function(b, k){
+        b.type = 'button'; b.setAttribute('aria-label', (k ? 'Perdu : ' : 'Signé : ') + a.affaire);
+        b.addEventListener('click', function(){
+          var geste = k ? 'perdu' : 'signe'; ok.disabled = ko.disabled = true;
+          tresoPost({ action: 'banque_potentiel', geste: geste, affaire: a.affaire }, function(j){ tresoAfficher(j.etat); t129Bandeau(a, geste); },
+            function(msg){ ok.disabled = ko.disabled = false; toast(msg || 'Non enregistré.'); });
+        });
+        bs.appendChild(b);
+      });
+      r.appendChild(bs); c.appendChild(r);
+    });
+    v.appendChild(c);
+  }
   function tresoVue126(e){
     t126Monter();
     var v = document.getElementById('treso-v126'); if (!v) return;
@@ -14140,6 +14198,8 @@
       b.addEventListener('click', function(){ var op = dd.style.display === 'none'; dd.style.display = op ? '' : 'none'; b.setAttribute('aria-expanded', op ? 'true' : 'false'); });
       v.appendChild(b); v.appendChild(dd);
     }
+    // 3 bis. 1.29 : affaires en « Potentiel » (écran Signé seulement ; serveur ancien sans la clé : bloc absent).
+    if (tresoScenario === 'pessimiste' && Array.isArray(e.potentiel)) t129Potentiel(v, e);
     // 4. En retard : seulement les abonnements Demonchy à relancer.
     var ret = t126RetardsDemonchy(e);
     if (ret.length) {
