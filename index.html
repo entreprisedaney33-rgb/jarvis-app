@@ -9476,8 +9476,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.29';
-  var BUILD = 128;
+  var APPV_LABO = '1.30';
+  var BUILD = 129;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -12857,8 +12857,9 @@
   }
   function tresoPost(payload, onOk, onErr){
     var url = API_TRESO;
-    if (tresoScenario !== 'pessimiste'){
+    if (tresoScenario !== 'pessimiste' && payload.action !== 'banque_potentiel'){
       // Simulation : lecture seule. Toute écriture est refusée ici, avant même d'atteindre le réseau.
+      // 1.30 : seule exception, le geste ✓ Signé / ✗ Perdu / Annuler du bloc des affaires (vue Potentiel), envoyé à l'onglet.
       if (payload.action !== 'etat'){ onErr('Simulation : rien ne peut être modifié. Repasse sur « Signé » pour agir.'); return; }
       url = API_TRESO_SCN; payload = { action: 'etat', scenario: tresoScenario };
     }
@@ -14107,6 +14108,8 @@
     if (!a.recurrent) return j(a.debut);
     return a.debut.slice(0, 4) === a.fin.slice(0, 4) ? a.debut.slice(5, 7) + '→' + a.fin.slice(5, 7) + '/' + a.fin.slice(0, 4) : a.debut.slice(5, 7) + '/' + a.debut.slice(0, 4) + '→' + a.fin.slice(5, 7) + '/' + a.fin.slice(0, 4);
   }
+  // 1.30 : la réponse d'un geste est l'état « Signé » ; dans la vue Potentiel on relit l'état du scénario à la place.
+  function t129Apres(j){ if (tresoScenario === 'pessimiste') tresoAfficher(j.etat); else tresoCharger(); }
   function t129Fermer(){ if (t129Annul){ clearTimeout(t129Annul.t); if (t129Annul.el.parentNode) t129Annul.el.parentNode.removeChild(t129Annul.el); t129Annul = null; } }
   function t129Bandeau(a, geste){
     t129Fermer();
@@ -14117,7 +14120,7 @@
     t129Annul = { el: el, t: setTimeout(t129Fermer, 10000) };
     b.addEventListener('click', function(){
       clearTimeout(t129Annul.t); b.disabled = true;
-      tresoPost({ action: 'banque_potentiel', geste: 'annuler', affaire: a.affaire, refs: a.refs }, function(j){ t129Fermer(); tresoAfficher(j.etat); toast('Annulé.', 1800); },
+      tresoPost({ action: 'banque_potentiel', geste: 'annuler', affaire: a.affaire, refs: a.refs }, function(j){ t129Fermer(); t129Apres(j); toast('Annulé.', 1800); },
         function(msg){ t129Fermer(); toast(msg || 'Annulation impossible.'); });
     });
   }
@@ -14136,7 +14139,7 @@
         b.type = 'button'; b.setAttribute('aria-label', (k ? 'Perdu : ' : 'Signé : ') + a.affaire);
         b.addEventListener('click', function(){
           var geste = k ? 'perdu' : 'signe'; ok.disabled = ko.disabled = true;
-          tresoPost({ action: 'banque_potentiel', geste: geste, affaire: a.affaire }, function(j){ tresoAfficher(j.etat); t129Bandeau(a, geste); },
+          tresoPost({ action: 'banque_potentiel', geste: geste, affaire: a.affaire }, function(j){ t129Apres(j); t129Bandeau(a, geste); },
             function(msg){ ok.disabled = ko.disabled = false; toast(msg || 'Non enregistré.'); });
         });
         bs.appendChild(b);
@@ -14198,8 +14201,8 @@
       b.addEventListener('click', function(){ var op = dd.style.display === 'none'; dd.style.display = op ? '' : 'none'; b.setAttribute('aria-expanded', op ? 'true' : 'false'); });
       v.appendChild(b); v.appendChild(dd);
     }
-    // 3 bis. 1.29 : affaires en « Potentiel » (écran Signé seulement ; serveur ancien sans la clé : bloc absent).
-    if (tresoScenario === 'pessimiste' && Array.isArray(e.potentiel)) t129Potentiel(v, e);
+    // 3 bis. 1.30 : affaires en « Potentiel », dans la vue Potentiel seulement (serveur ancien sans la clé : bloc absent).
+    if (tresoScenario === 'potentiel' && Array.isArray(e.potentiel)) t129Potentiel(v, e);
     // 4. En retard : seulement les abonnements Demonchy à relancer.
     var ret = t126RetardsDemonchy(e);
     if (ret.length) {
