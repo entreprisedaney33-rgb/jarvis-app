@@ -3188,6 +3188,9 @@
   #factures-ticket{background:var(--surface); border-radius:14px; padding:12px 14px; margin-bottom:12px}
   .ticket-ligne{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
   #ticket-btn{flex:1 1 150px; min-width:0; font:inherit; font-weight:700; font-size:14px; padding:11px 12px; border-radius:11px; border:none; background:var(--blue); color:#fff}
+  /* « 📄 Ajouter un PDF » (05/12/2026) : facture PDF récupérée sur un espace client, sous le bouton photo */
+  .ticket-ligne-pdf{margin-top:8px}
+  #pdf-btn{flex:1 1 150px; min-width:0; font:inherit; font-weight:700; font-size:14px; padding:10px 12px; border-radius:11px; border:1.5px solid var(--blue); background:var(--bg); color:var(--ink)}
   #ticket-societe{flex:0 1 auto; max-width:100%; font:inherit; font-size:13px; padding:10px 8px; border-radius:10px; border:1px solid var(--hairline); background:var(--bg); color:var(--ink)}
   #ticket-resultats{margin-top:8px}
   .ticket-carte{background:var(--bg); border-radius:11px; padding:9px 11px; margin-top:8px; overflow-wrap:anywhere}
@@ -7685,6 +7688,10 @@
           <button id="ticket-btn" type="button">📷 Photo d'un ticket</button>
           <select id="ticket-societe" aria-label="Société du ticket"></select>
         </div>
+        <div class="ticket-ligne ticket-ligne-pdf">
+          <button id="pdf-btn" type="button">📄 Ajouter un PDF</button>
+        </div>
+        <input type="file" id="pdf-input" accept="application/pdf,.pdf" multiple style="display:none">
         <div class="ticket-paye" role="radiogroup" aria-label="Payé avec">
           <span class="ticket-paye-lbl">Payé avec</span>
           <button type="button" class="ticket-paye-opt" role="radio" data-v="societe">Société</button>
@@ -9476,8 +9483,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.30';
-  var BUILD = 129;
+  var APPV_LABO = '1.31';
+  var BUILD = 130;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -15370,6 +15377,7 @@
       var lien = lienMail ? '<a href="' + lienMail + '" class="factures-lien">Ouvrir dans Mail</a><span class="factures-note-mail">Si Mail ne trouve pas le message, utilisez « Voir le mail ».</span>' : '';
       var btnMail = (f.boite === 'ticket')
         ? '<span class="factures-note-mail">📷 Ticket photographié, rangé dans Google Drive</span>'   // Lot 14 : un ticket n'a pas de mail d'origine
+        : (f.boite === 'ajout_pdf') ? '<span class="factures-note-mail">📄 Facture PDF ajoutée à la main, rangée dans Google Drive</span>'   // 05/12/2026 : pas de mail d'origine
         : (f.facture_id ? '<button type="button" class="factures-btn-mail" data-fid="' + facturesEsc(f.facture_id) + '">Voir le mail</button>' : '');
       var autoliqLab = { oui: 'Oui', non: 'Non', probable: 'Probable', inconnue: 'Inconnue' }[f.autoliquidation] || 'Inconnue';
       var motifTxt = '<div class="factures-motif">Autoliquidation : ' + facturesEsc(autoliqLab) + (f.motif_societe ? ' · ' + facturesEsc(f.motif_societe) : '') + '</div>';
@@ -15592,7 +15600,7 @@
   function ticketTvaTexte(j){
     var t = j && j.tva; if (!t) return '';
     if (t.etat === 'lue') return 'TVA lue : ' + facturesFmtMontant(t.montant_tva, 'EUR') + ' (HT ' + facturesFmtMontant(t.montant_ht, 'EUR') + ')' + (t.carburant ? ' · carburant : la part récupérable est calculée par la trésorerie' : '');
-    if (t.etat === 'sans_tva') return 'TVA non applicable (lu sur le ticket)';
+    if (t.etat === 'sans_tva') return j.kind === 'pdf' ? 'TVA 0 : autoliquidation ou TVA non applicable (lu sur la facture)' : 'TVA non applicable (lu sur le ticket)';
     if (t.etat === 'incoherente') return 'TVA incohérente : ' + (t.raison || '');
     return 'TVA à lire : récapitulatif TVA non lisible sur la photo';
   }
@@ -15695,14 +15703,17 @@
   function ticketResumeLigne(j){
     var parts = [];
     if (j.date_ticket) parts.push(ticketDateFr(j.date_ticket));
-    parts.push(j.commercant || 'commerçant non lu');
+    parts.push(j.commercant || (j.kind === 'pdf' ? 'fournisseur non lu' : 'commerçant non lu'));
+    if (j.kind === 'pdf' && j.numero_facture) parts.push('n° ' + j.numero_facture);
     if (j.montant_ttc != null) parts.push(facturesFmtMontant(j.montant_ttc, j.devise || ''));
     return parts.join(' · ');
   }
   // Lot 14 : le ticket est range dans Google Drive. En cas d'erreur (Drive ou reseau), la photo reste dans la carte : « Réessayer » la renvoie telle quelle.
   function ticketEnvoyer(carte, photo, societe, dateChoisie, indices, quandMeme){
-    ticketMessage(carte, 'ticket-encours', dateChoisie ? 'Rangement avec la date choisie…' : 'Lecture et rangement du ticket…');
-    var payload = { action: 'ajouter_ticket', societe: societe, image_base64: photo.b64, dhash: photo.dhash, paye_par: photo.paye_par || 'societe' };
+    ticketMessage(carte, 'ticket-encours', dateChoisie ? 'Rangement avec la date choisie…' : (photo.kind === 'pdf' ? 'Lecture et rangement de la facture…' : 'Lecture et rangement du ticket…'));
+    var payload = photo.kind === 'pdf'
+      ? { action: 'ajouter_pdf', societe: societe, pdf_base64: photo.b64, nom_fichier: photo.nom || '', paye_par: photo.paye_par || 'societe' }
+      : { action: 'ajouter_ticket', societe: societe, image_base64: photo.b64, dhash: photo.dhash, paye_par: photo.paye_par || 'societe' };
     if (dateChoisie){ payload.date_choisie = dateChoisie; payload.indices = indices || {}; }
     if (quandMeme) payload.ranger_quand_meme = true;
     ticketPost(payload, function(j){ ticketReponse(carte, photo, societe, j, dateChoisie, indices); }, function(err){
@@ -15712,15 +15723,24 @@
   }
   function ticketReponse(carte, photo, societe, j, dateEnvoyee, indicesEnvoyes){
     if (j.etat === 'date_incertaine' || j.etat === 'erreur_ia'){
-      var indices = { commercant: j.commercant || '', montant_ttc: j.montant_ttc, devise: j.devise || '', tva: j.tva_indices || null };
-      ticketMessage(carte, 'ticket-attention', '⚠️ ' + (j.raison || 'Date non lue.') + ' Choisis la date du ticket : elle sert à le ranger dans le bon mois.');
-      var l = ticketResumeLigne(j); if (j.commercant || j.montant_ttc != null) carte.corps.appendChild(ticketEl('div', 'ticket-detail', 'Lu sur le ticket : ' + l));
+      var pdfK = photo.kind === 'pdf';
+      var indices = pdfK ? { ia: j.indices_ia || null } : { commercant: j.commercant || '', montant_ttc: j.montant_ttc, devise: j.devise || '', tva: j.tva_indices || null };
+      ticketMessage(carte, 'ticket-attention', '⚠️ ' + (j.raison || 'Date non lue.') + (pdfK ? ' Choisis la date de la facture : elle sert à la ranger' : ' Choisis la date du ticket : elle sert à le ranger') + ' dans le bon mois.');
+      var l = ticketResumeLigne(j); if (j.commercant || j.montant_ttc != null) carte.corps.appendChild(ticketEl('div', 'ticket-detail', (pdfK ? 'Lu sur la facture : ' : 'Lu sur le ticket : ') + l));
       var champ = document.createElement('input'); champ.type = 'date'; champ.max = ticketAujourdhui(); champ.min = '2020-01-01';
       champ.value = (j.date_lue && j.date_lue <= ticketAujourdhui()) ? j.date_lue : (j.date_par_defaut || ticketAujourdhui()); champ.className = 'ticket-date';
       var ligne = ticketEl('div', 'ticket-actions'); ligne.appendChild(champ);
       ligne.appendChild(ticketBouton('Valider cette date', function(){ if (champ.value) ticketEnvoyer(carte, photo, societe, champ.value, indices); }));
       ligne.appendChild(ticketBouton('Annuler', function(){ ticketMessage(carte, 'ticket-annule', 'Annulé : ce ticket n’a pas été enregistré.'); }, true));
       carte.corps.appendChild(ligne); return;
+    }
+    if (j.etat === 'pas_facture'){
+      ticketMessage(carte, 'ticket-attention', '⚠️ ' + (j.raison || 'Ce PDF ne ressemble pas à une facture.') + ' Rien n’a été enregistré.');
+      if (j.commercant || j.montant_ttc != null) carte.corps.appendChild(ticketEl('div', 'ticket-detail', 'Lu : ' + ticketResumeLigne(j)));
+      var lgP = ticketEl('div', 'ticket-actions');
+      lgP.appendChild(ticketBouton('Ranger quand même (à vérifier)', function(){ ticketEnvoyer(carte, photo, societe, dateEnvoyee, indicesEnvoyes, true); }));
+      lgP.appendChild(ticketBouton('Ignorer', function(){ ticketMessage(carte, 'ticket-annule', 'Ignoré : ce PDF n’a pas été enregistré.'); }, true));
+      carte.corps.appendChild(lgP); return;
     }
     if (j.etat === 'doublon'){
       ticketMessage(carte, 'ticket-attention', '⚠️ ' + (j.raison || 'Ce ticket semble déjà rangé.') + (j.doublon && j.doublon.range_le ? ' (rangé le ' + ticketDateFr(j.doublon.range_le) + ')' : ''));
@@ -15755,6 +15775,27 @@
       ticketEnvoyer(carte, photo, societe, '', null);
     }, function(err){ ticketMessage(carte, 'ticket-erreur', (err && err.message) || 'Photo refusée.'); });
   }
+  // « 📄 Ajouter un PDF » (05/12/2026) : le PDF part tel quel (7 Mo au plus), même file que les photos.
+  var PDF_MAX_OCTETS = 7 * 1024 * 1024;
+  function pdfTraiter(file){
+    var societe = document.getElementById('ticket-societe').value, payePar = ticketPayeParLire();
+    var carte = ticketCarteNouvelle(file.name || 'facture.pdf');
+    if (!(file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))){ ticketMessage(carte, 'ticket-erreur', '❌ Ce fichier n’est pas un PDF.'); return Promise.resolve(); }
+    if (file.size > PDF_MAX_OCTETS){ ticketMessage(carte, 'ticket-erreur', '❌ PDF trop lourd (' + ticketMo(file.size) + ') : 7 Mo au plus.'); return Promise.resolve(); }
+    ticketMessage(carte, 'ticket-encours', 'Préparation du PDF…');
+    return ticketBase64(file).then(function(b64){
+      carte.racine.firstChild.textContent = (file.name || 'facture.pdf') + ' · ' + ticketMo(file.size) + ' · payé avec : ' + TICKET_PAYE_PAR[payePar];
+      ticketEnvoyer(carte, { kind: 'pdf', b64: b64, nom: file.name || '', paye_par: payePar }, societe, '', null);
+    }, function(err){ ticketMessage(carte, 'ticket-erreur', '❌ ' + ((err && err.message) || 'Lecture du PDF impossible.')); });
+  }
+  (function pdfInit(){
+    var btn = document.getElementById('pdf-btn'), inp = document.getElementById('pdf-input');
+    if (!btn || !inp) return;
+    btn.addEventListener('click', function(){ inp.value = ''; inp.click(); });
+    inp.addEventListener('change', function(){
+      Array.prototype.slice.call(inp.files || []).forEach(function(f){ ticketFile = ticketFile.then(function(){ return pdfTraiter(f); }); });
+    });
+  })();
   (function ticketInit(){
     var sel = document.getElementById('ticket-societe'), btn = document.getElementById('ticket-btn'), inp = document.getElementById('ticket-input');
     if (!sel || !btn || !inp) return;
