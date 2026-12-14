@@ -4805,6 +4805,82 @@
   .plume-journal-action{font-size:13px; font-weight:700; display:block; margin-bottom:2px}
   .plume-journal-detail{font-size:12.5px; color:var(--muted); line-height:1.4}
   #plume-empty, #plume-loading{color:var(--muted); text-align:center; padding:40px 20px; font-size:14px}
+  /* PLUME v2 (14/12/2026) — nouvel onglet SEO plein ecran, regles NEUVES uniquement (#plume2* et
+     .p2-*), calquees sur #plumeview/.plume-* : aucune regle existante n'est modifiee. */
+  #plume2view{
+    position:fixed; inset:0; z-index:50; background:var(--bg);
+    display:none; flex-direction:column;
+    transform:translateY(100%); transition:transform .28s cubic-bezier(.2,.9,.25,1);
+  }
+  #plume2view.open{display:flex; transform:translateY(0)}
+  @media (prefers-reduced-motion: reduce){#plume2view{transition:none}}
+  #plume2-head{
+    flex:0 0 auto; display:flex; align-items:center; gap:10px;
+    padding:calc(10px + env(safe-area-inset-top)) 14px 12px;
+    border-bottom:0.5px solid var(--hairline);
+  }
+  #plume2-head b{font-size:16px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  #plume2-back, #plume2-refresh, #plume2-close{
+    width:44px; height:44px; border-radius:50%; border:0; flex:0 0 auto; font-size:15px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  #plume2-back, #plume2-refresh{background:var(--surface); color:var(--ink)}
+  #plume2-refresh.spin svg{animation:meute-spin 1s linear infinite}
+  #plume2-body{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:10px 14px calc(20px + env(safe-area-inset-bottom))}
+  .p2-vide{color:var(--muted); text-align:center; padding:40px 20px; font-size:14px}
+  .p2-card{
+    display:block; width:100%; text-align:left; font:inherit; color:var(--ink); cursor:pointer;
+    background:var(--surface); border:0; border-radius:14px; padding:14px; margin-bottom:12px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .p2-nom{font-size:15px; font-weight:600; display:block; margin-bottom:2px}
+  .p2-meta{font-size:12.5px; color:var(--muted); display:block; margin-bottom:8px}
+  .p2-ligne{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12.5px; color:var(--ink)}
+  .p2-pill{display:inline-block; font-size:12px; font-weight:700; border-radius:99px; padding:4px 10px; background:var(--field-bg); color:var(--ink)}
+  .p2-pill.or{background:var(--gold-a); color:var(--gold-ink)}
+  .p2-alerte{display:inline-block; min-width:22px; text-align:center; font-size:13px; font-weight:700; border-radius:99px; padding:3px 8px; background:var(--gold-a); color:var(--gold-ink)}
+  .p2-onglets{display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:2px 0 10px; margin-bottom:6px; scrollbar-width:none}
+  .p2-onglets::-webkit-scrollbar{display:none}
+  .p2-onglet{
+    flex:0 0 auto; font:inherit; font-size:13px; font-weight:600; padding:8px 12px; border-radius:99px; cursor:pointer;
+    background:var(--field-bg); color:var(--ink); border:0.5px solid rgba(255,255,255,.18); -webkit-tap-highlight-color:transparent;
+  }
+  .p2-onglet.active{background:var(--gold-a); color:var(--gold-ink); border-color:var(--gold-a)}
+  .p2-bloc{background:var(--surface); border-radius:14px; padding:14px; margin-bottom:12px}
+  .p2-bloc h3{font-size:14px; margin:0 0 10px}
+  .p2-lancer{
+    display:block; width:100%; padding:12px; border-radius:10px; border:0; cursor:pointer;
+    background:var(--gold-a); color:var(--gold-ink); font-size:15px; font-weight:700; -webkit-tap-highlight-color:transparent;
+  }
+  .p2-lancer:disabled{opacity:.5}
+  .p2-note{font-size:12.5px; color:var(--muted); line-height:1.4; margin:8px 0 0}
+  .p2-msg{font-size:13px; line-height:1.4; margin:10px 0 0; color:var(--ink)}
+  .p2-etape{display:flex; align-items:center; gap:10px; padding:9px 0; font-size:13px}
+  .p2-etape + .p2-etape{border-top:0.5px solid rgba(255,255,255,.08)}
+  .p2-etape-nom{flex:1; min-width:0}
+  .p2-etape-statut{font-weight:700}
+  .p2-etape-duree{color:var(--muted); font-size:12px; min-width:44px; text-align:right}
+  .p2-kv{display:flex; justify-content:space-between; gap:12px; padding:7px 0; font-size:13px}
+  .p2-kv + .p2-kv{border-top:0.5px solid rgba(255,255,255,.08)}
+  .p2-kv span:first-child{color:var(--muted)}
+  .p2-kv span:last-child{text-align:right}
+  .p2-fiche{padding:9px 0}
+  .p2-fiche + .p2-fiche{border-top:0.5px solid rgba(255,255,255,.08)}
+  .p2-fiche-cle{font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:3px}
+  .p2-fiche-val{font-size:13px; line-height:1.45; color:var(--ink); word-break:break-word}
+  .p2-src{font-size:11px; font-weight:700; border-radius:6px; padding:2px 7px; white-space:nowrap}
+  .p2-src.valide_client{background:var(--gold-a); color:var(--gold-ink)}
+  .p2-src.saisi_m22{background:var(--field-bg); color:var(--ink); border:0.5px solid rgba(255,255,255,.3)}
+  .p2-src.deduit{background:transparent; color:var(--muted); border:0.5px dashed rgba(255,255,255,.35)}
+  .p2-graph{margin-bottom:14px}
+  .p2-graph-titre{display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px}
+  .p2-graph-titre span:first-child{font-weight:700}
+  .p2-graph-titre span:last-child{color:var(--muted)}
+  .p2-graph svg{display:block; width:100%; height:64px}
+  .p2-graph rect.p2-barre{fill:var(--gold-a)}
+  .p2-graph rect.p2-barre.sel{fill:var(--ink)}
+  .p2-graph-info{font-size:12px; color:var(--muted); min-height:16px; margin-top:4px}
+  .p2-bientot{color:var(--muted); text-align:center; padding:36px 16px; font-size:14px; line-height:1.5}
   /* Panneau plein ecran "Notes" (2026-07-25) — cerveau de notes partage Matheo/Dorian (objectifs,
      taches, idees, attribuables). Backend 100% independant (webhook dedie notes-liste, table dediee)
      -- memes classes .notes-* calquees sur .plume-* et .vitrine-* pour rester coherent visuellement. */
@@ -7452,7 +7528,8 @@
   <div class="sh-handle"></div>
   <div class="sh-group">
     <button class="sh-item" id="sh-vitrine" type="button"><span class="sh-ic">🏗️</span><span class="sh-label">Sites Vitrine</span></button>
-    <button class="sh-item" id="sh-plume" type="button"><span class="sh-ic">🪶</span><span class="sh-label">SEO</span></button>
+    <button class="sh-item" id="sh-plume2" type="button"><span class="sh-ic">🪶</span><span class="sh-label">SEO</span></button>
+    <button class="sh-item" id="sh-plume" type="button"><span class="sh-ic">🪶</span><span class="sh-label">PLUME (ancien)</span></button>
   </div>
 </div>
 
@@ -7468,7 +7545,8 @@
     <button class="sh-item" data-app="sh-notes" type="button"><span class="sh-ic">📝</span><span class="sh-label">Notes</span></button>
     <button class="sh-item" data-app="sh-rentabilite-demonchy" type="button"><span class="sh-ic">📊</span><span class="sh-label">Démo — Demonchy</span></button>
     <button class="sh-item" data-app="sh-vitrine" type="button"><span class="sh-ic">🏗️</span><span class="sh-label">Sites Vitrine</span></button>
-    <button class="sh-item" data-app="sh-plume" type="button"><span class="sh-ic">🪶</span><span class="sh-label">SEO</span></button>
+    <button class="sh-item" data-app="sh-plume2" type="button"><span class="sh-ic">🪶</span><span class="sh-label">SEO</span></button>
+    <button class="sh-item" data-app="sh-plume" type="button"><span class="sh-ic">🪶</span><span class="sh-label">PLUME (ancien)</span></button>
   </div>
 </div>
 
@@ -8969,11 +9047,23 @@
 
 <div id="plumeview">
   <div id="plume-head">
-    <b>🪶 SEO</b>
+    <b>🪶 PLUME (ancien)</b>
     <button id="plume-refresh" type="button" aria-label="Actualiser"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 10a7 7 0 1 1-2-4.9M17 3v4h-4"/></svg></button>
     <button id="plume-close" type="button" aria-label="Fermer">✕</button>
   </div>
   <div id="plume-list"></div>
+</div>
+
+<!-- PLUME v2 (14/12/2026) : nouvel onglet SEO, branché sur le relais n8n « plume-v2 » (qui seul
+     détient l'accès au worker PLUME v2). L'ancien panneau ci-dessus reste accessible, renommé. -->
+<div id="plume2view">
+  <div id="plume2-head">
+    <button id="plume2-back" type="button" aria-label="Retour à la liste des sites" style="display:none">←</button>
+    <b id="plume2-title">🪶 SEO</b>
+    <button id="plume2-refresh" type="button" aria-label="Actualiser"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 10a7 7 0 1 1-2.05-4.95"/><path d="M17 3v4h-4"/></svg></button>
+    <button id="plume2-close" type="button" aria-label="Fermer">✕</button>
+  </div>
+  <div id="plume2-body"></div>
 </div>
 
 <div id="notesview">
@@ -9483,8 +9573,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.31';
-  var BUILD = 130;
+  var APPV_LABO = '1.32';
+  var BUILD = 131;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -11302,7 +11392,7 @@
     // inconditionnel pose directement dans le HTML), plus besoin de les lister ici.
     // sh-couts (gestion des coûts labo-ia) masqué côté tenant secondaire : données internes
     // à Mathéo/Dorian, sans aucun rapport avec un client.
-    ['sh-meute', 'sh-site', 'sh-vitrine', 'sh-plume', 'hcallbtn', 'sh-couts', 'sh-crypto', 'sh-radar', 'sh-rentabilite-demonchy', 'sh-factures', 'sh-ikl', 'sh-treso'].forEach(function(id){
+    ['sh-meute', 'sh-site', 'sh-vitrine', 'sh-plume', 'sh-plume2', 'hcallbtn', 'sh-couts', 'sh-crypto', 'sh-radar', 'sh-rentabilite-demonchy', 'sh-factures', 'sh-ikl', 'sh-treso'].forEach(function(id){
       var el = document.getElementById(id);
       if (el) el.style.display = mcs ? 'none' : '';
     });
@@ -28723,6 +28813,339 @@ function ikxRepartir(centimes, poids) {
     if (plumeRefreshBtn.classList.contains('spin')) return;
     plumeRefreshBtn.classList.add('spin');
     plumeRefresh(function(){ plumeRefreshBtn.classList.remove('spin'); });
+  });
+
+  // ---- PLUME v2 (14/12/2026) : nouvel onglet SEO ----
+  // L'app ne parle qu'au relais n8n « plume-v2 » (code LABO, comme partout) ; le relais seul
+  // detient l'acces au worker PLUME v2. Aucun jeton du worker ici. Actions : lister_sites,
+  // voir_site, lancer_mois, voir_run. Suivi d'un cycle : voir_run toutes les 3 s, SEULEMENT
+  // pendant un cycle en cours, onglet ouvert sur « Vue d'ensemble » et page visible.
+  var API_PLUME_V2 = 'https://n8n-self-hosted-t0pz.onrender.com/webhook/plume-v2';
+  function postPlume2(payload, onOk, onErr){
+    payload.code = String(read('jarvisCode') || '').trim();
+    fetch(API_PLUME_V2, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    }).then(function(r){ return r.json(); }).then(function(j){
+      if (!j || j.ok !== true){ onErr((j && j.erreur) || 'Erreur.', j || {}); } else { onOk(j); }
+    }).catch(function(){ onErr('Connexion impossible.', {}); });
+  }
+  function plume2Uuid(){
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16); crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.prototype.map.call(b, function(x){ return (x + 0x100).toString(16).slice(1); }).join('');
+    return h.slice(0,8) + '-' + h.slice(8,12) + '-' + h.slice(12,16) + '-' + h.slice(16,20) + '-' + h.slice(20);
+  }
+  var plume2view = document.getElementById('plume2view');
+  var plume2Body = document.getElementById('plume2-body');
+  var plume2Title = document.getElementById('plume2-title');
+  var plume2Back = document.getElementById('plume2-back');
+  var plume2RefreshBtn = document.getElementById('plume2-refresh');
+  var P2_TYPE = { netlify_statique:'Site Netlify', shopify:'Shopify', manuel:'Mise à jour manuelle', depot_git:'Dépôt Git', wordpress:'WordPress' };
+  var P2_RUN = { en_attente:'En attente', en_cours:'En cours', termine:'Terminé', echec:'Échec', annule:'Annulé' };
+  var P2_ETAPE = { en_attente:'En attente', en_cours:'En cours…', termine:'Terminé', saute:'Sauté', echec:'Échec' };
+  var P2_MODULE = { audit:'Audit technique', mots_cles:'Mots-clés', concurrence:'Concurrence', strategie:'Stratégie du mois', redaction:'Rédaction', controle:'Contrôle qualité', publication:'Publication', rapport:'Rapport', mesure:'Mesure' };
+  var P2_SOURCE = { valide_client:'Validé client', saisi_m22:'Saisi M22', deduit:'Déduit' };
+  var P2_MODE = { proposition:'Proposition (rien ne se publie seul)', semi_autonome:'Semi-autonome', autonome:'Autonome' };
+  var P2_ONGLETS = [
+    { k:'vue', l:'Vue d’ensemble' }, { k:'perf', l:'Performances' }, { k:'audit', l:'Audit technique' },
+    { k:'mots', l:'Mots-clés' }, { k:'plan', l:'Plan du mois' }, { k:'contenus', l:'Contenus' },
+    { k:'rapports', l:'Rapports' }, { k:'reglages', l:'Réglages' }
+  ];
+  var p2Sites = [];
+  var p2Site = null;        // site ouvert (entree de la liste)
+  var p2Detail = null;      // reponse voir_site
+  var p2Onglet = 'vue';
+  var p2Run = null;         // { id, statut, etapes }
+  var p2Timer = null;
+  var p2RunMsg = '';
+
+  function p2El(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function p2RunActif(){ return !!(p2Run && (p2Run.statut === 'en_attente' || p2Run.statut === 'en_cours')); }
+  function p2PeutSuivre(){
+    return p2RunActif() && plume2view.classList.contains('open') && !!p2Site && p2Onglet === 'vue' && document.visibilityState === 'visible';
+  }
+  function p2ArreterSuivi(){ if (p2Timer){ clearTimeout(p2Timer); p2Timer = null; } }
+  function p2Planifier(){
+    p2ArreterSuivi();
+    if (p2PeutSuivre()) p2Timer = setTimeout(p2Interroger, 3000);
+  }
+  function p2Interroger(){
+    p2Timer = null;
+    if (!p2PeutSuivre()) return;
+    var runId = p2Run.id, siteId = p2Site.id;
+    postPlume2({ action:'voir_run', run_id: runId }, function(j){
+      if (!p2Site || p2Site.id !== siteId || !p2Run || p2Run.id !== runId) return;
+      p2Run = { id: j.run.id, statut: j.run.statut, etapes: j.etapes || [] };
+      p2MajDernierRun(siteId, j.run);
+      p2RenderSuivi();
+      p2Planifier();
+    }, function(err){
+      p2RunMsg = err; p2RenderSuivi(); p2Planifier();
+    });
+  }
+  function p2MajDernierRun(siteId, run){
+    p2Sites.forEach(function(s){ if (s.id === siteId) s.dernier_run = { id: run.id, statut: run.statut, type: run.type }; });
+  }
+
+  // -- Liste des sites --
+  function p2RenderListe(){
+    plume2Body.innerHTML = '';
+    if (!p2Sites.length){ plume2Body.appendChild(p2El('p', 'p2-vide', 'Aucun site suivi pour l’instant.')); return; }
+    p2Sites.forEach(function(s){
+      var c = p2El('button', 'p2-card'); c.type = 'button';
+      c.appendChild(p2El('span', 'p2-nom', s.nom || s.domaine));
+      c.appendChild(p2El('span', 'p2-meta', s.domaine + ' · ' + (P2_TYPE[s.type_site] || s.type_site || '')));
+      var l = p2El('div', 'p2-ligne');
+      var r = s.dernier_run;
+      l.appendChild(p2El('span', 'p2-pill' + (r && (r.statut === 'en_cours' || r.statut === 'en_attente') ? ' or' : ''), r ? ('Dernier cycle : ' + (P2_RUN[r.statut] || r.statut)) : 'Aucun cycle lancé'));
+      var na = Number(s.alertes_ouvertes || 0);
+      if (na > 0){ var a = p2El('span', 'p2-alerte', String(na)); a.setAttribute('aria-label', na + ' alerte' + (na > 1 ? 's' : '') + ' ouverte' + (na > 1 ? 's' : '')); l.appendChild(a); l.appendChild(p2El('span', '', 'alerte' + (na > 1 ? 's' : '') + ' ouverte' + (na > 1 ? 's' : ''))); }
+      else l.appendChild(p2El('span', '', 'Aucune alerte'));
+      c.appendChild(l);
+      c.addEventListener('click', function(){ p2OuvrirSite(s); });
+      plume2Body.appendChild(c);
+    });
+  }
+  function p2ChargerListe(onDone){
+    postPlume2({ action:'lister_sites' }, function(j){
+      p2Sites = j.sites || [];
+      if (!p2Site) p2RenderListe();
+      if (onDone) onDone();
+    }, function(err){
+      if (!p2Site){ plume2Body.innerHTML = ''; plume2Body.appendChild(p2El('p', 'p2-vide', err)); }
+      if (onDone) onDone();
+    });
+  }
+
+  // -- Fiche site --
+  function p2OuvrirSite(s){
+    p2Site = s; p2Detail = null; p2Onglet = 'vue'; p2RunMsg = '';
+    var r = s.dernier_run;
+    p2Run = (r && (r.statut === 'en_cours' || r.statut === 'en_attente')) ? { id: r.id, statut: r.statut, etapes: [] } : null;
+    plume2Title.textContent = s.nom || s.domaine;
+    plume2Back.style.display = '';
+    plume2Body.innerHTML = '';
+    plume2Body.appendChild(p2El('p', 'p2-vide', 'Chargement…'));
+    p2ChargerSite();
+    if (p2Run) p2Interroger();
+  }
+  function p2ChargerSite(onDone){
+    var siteId = p2Site.id;
+    postPlume2({ action:'voir_site', site_id: siteId }, function(j){
+      if (!p2Site || p2Site.id !== siteId) return;
+      p2Detail = j; p2RenderFiche();
+      if (onDone) onDone();
+    }, function(err){
+      if (!p2Site || p2Site.id !== siteId) return;
+      plume2Body.innerHTML = ''; plume2Body.appendChild(p2El('p', 'p2-vide', err));
+      if (onDone) onDone();
+    });
+  }
+  function p2RetourListe(){
+    p2ArreterSuivi();
+    p2Site = null; p2Detail = null; p2Run = null; p2RunMsg = '';
+    plume2Title.textContent = '🪶 SEO';
+    plume2Back.style.display = 'none';
+    p2RenderListe();
+    p2ChargerListe();
+  }
+  function p2RenderFiche(){
+    plume2Body.innerHTML = '';
+    var tabs = p2El('div', 'p2-onglets'); tabs.setAttribute('role', 'tablist');
+    P2_ONGLETS.forEach(function(o){
+      var b = p2El('button', 'p2-onglet' + (o.k === p2Onglet ? ' active' : ''), o.l); b.type = 'button';
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', o.k === p2Onglet ? 'true' : 'false');
+      b.addEventListener('click', function(){
+        p2Onglet = o.k; p2RenderFiche();
+        if (o.k === 'vue') p2Planifier(); else p2ArreterSuivi();
+      });
+      tabs.appendChild(b);
+    });
+    plume2Body.appendChild(tabs);
+    var zone = p2El('div', ''); zone.id = 'p2-zone';
+    plume2Body.appendChild(zone);
+    if (p2Onglet !== 'vue'){
+      var nom = '';
+      P2_ONGLETS.forEach(function(o){ if (o.k === p2Onglet) nom = o.l; });
+      zone.appendChild(p2El('p', 'p2-bientot', nom + ' : bientôt disponible.'));
+      return;
+    }
+    zone.appendChild(p2BlocLancer());
+    zone.appendChild(p2BlocMesures());
+    zone.appendChild(p2BlocReglages());
+    zone.appendChild(p2BlocFiche());
+  }
+
+  // -- Lancement + suivi --
+  function p2BlocLancer(){
+    var bloc = p2El('div', 'p2-bloc');
+    var btn = p2El('button', 'p2-lancer', 'Lancer le SEO du mois'); btn.type = 'button'; btn.id = 'p2-lancer';
+    btn.disabled = p2RunActif();
+    btn.addEventListener('click', function(){
+      if (p2RunActif()) return;
+      btn.disabled = true; btn.textContent = 'Lancement…'; p2RunMsg = '';
+      var siteId = p2Site.id;
+      postPlume2({ action:'lancer_mois', site_id: siteId, cle_idempotence: plume2Uuid() }, function(j){
+        if (!p2Site || p2Site.id !== siteId) return;
+        p2Run = { id: j.run.id, statut: j.run.statut, etapes: [] };
+        p2MajDernierRun(siteId, j.run);
+        btn.textContent = 'Lancer le SEO du mois';
+        p2RenderSuivi();
+        p2Interroger();
+      }, function(err){
+        btn.textContent = 'Lancer le SEO du mois'; btn.disabled = p2RunActif();
+        p2RunMsg = err; p2RenderSuivi();
+      });
+    });
+    bloc.appendChild(btn);
+    bloc.appendChild(p2El('p', 'p2-note', 'Cycle de test : les agents ne sont pas encore branchés.'));
+    var suivi = p2El('div', ''); suivi.id = 'p2-suivi';
+    bloc.appendChild(suivi);
+    setTimeout(p2RenderSuivi, 0);
+    return bloc;
+  }
+  function p2Duree(e){
+    if (!e.debut) return '';
+    var fin = e.fin ? new Date(e.fin) : new Date();
+    var s = Math.max(0, (fin - new Date(e.debut)) / 1000);
+    return s < 10 ? s.toFixed(1).replace('.', ',') + ' s' : Math.round(s) + ' s';
+  }
+  function p2RenderSuivi(){
+    var suivi = document.getElementById('p2-suivi');
+    var btn = document.getElementById('p2-lancer');
+    if (btn && btn.textContent !== 'Lancement…') btn.disabled = p2RunActif();
+    if (!suivi) return;
+    suivi.innerHTML = '';
+    if (p2RunMsg) suivi.appendChild(p2El('p', 'p2-msg', p2RunMsg));
+    if (!p2Run) return;
+    suivi.appendChild(p2El('p', 'p2-msg', 'Cycle : ' + (P2_RUN[p2Run.statut] || p2Run.statut)));
+    (p2Run.etapes || []).forEach(function(e){
+      var l = p2El('div', 'p2-etape');
+      l.appendChild(p2El('span', 'p2-etape-nom', (P2_MODULE[e.module] || e.module) + (e.tentative > 1 ? ' (essai ' + e.tentative + ')' : '')));
+      l.appendChild(p2El('span', 'p2-etape-statut', P2_ETAPE[e.statut] || e.statut));
+      l.appendChild(p2El('span', 'p2-etape-duree', p2Duree(e)));
+      suivi.appendChild(l);
+    });
+  }
+
+  // -- Mesures : clics et impressions des 30 derniers jours (deux petits graphiques, un par mesure) --
+  function p2Graphique(titre, points, cle){
+    var g = p2El('div', 'p2-graph');
+    var total = 0; points.forEach(function(p){ total += Number(p[cle] || 0); });
+    var t = p2El('div', 'p2-graph-titre');
+    t.appendChild(p2El('span', '', titre));
+    t.appendChild(p2El('span', '', 'Total : ' + total.toLocaleString('fr-FR')));
+    g.appendChild(t);
+    var max = 0; points.forEach(function(p){ max = Math.max(max, Number(p[cle] || 0)); });
+    var W = 300, H = 64, n = points.length, pas = W / Math.max(n, 1), larg = Math.max(2, pas - 2);
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', titre + ' par jour, total ' + total + ' sur ' + n + ' jours');
+    var info = p2El('div', 'p2-graph-info', 'Touchez une barre pour voir le jour.');
+    points.forEach(function(p, i){
+      var v = Number(p[cle] || 0);
+      var h = max > 0 ? Math.max(v > 0 ? 2 : 0, Math.round((v / max) * (H - 2))) : 0;
+      // zone tactile pleine hauteur (plus grande que la barre), barre visible a l'interieur
+      var zoneT = document.createElementNS(ns, 'rect');
+      zoneT.setAttribute('x', i * pas); zoneT.setAttribute('y', 0); zoneT.setAttribute('width', pas); zoneT.setAttribute('height', H);
+      zoneT.setAttribute('fill', 'transparent');
+      var r = document.createElementNS(ns, 'rect');
+      r.setAttribute('class', 'p2-barre');
+      r.setAttribute('x', i * pas + (pas - larg) / 2); r.setAttribute('y', H - h); r.setAttribute('width', larg); r.setAttribute('height', h);
+      r.setAttribute('rx', Math.min(2, larg / 2));
+      var montrer = function(){
+        Array.prototype.forEach.call(svg.querySelectorAll('rect.p2-barre'), function(x){ x.classList.remove('sel'); });
+        r.classList.add('sel');
+        var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.jour || '');
+        info.textContent = (d ? (d[3] + '/' + d[2]) : p.jour) + ' : ' + v.toLocaleString('fr-FR') + ' ' + titre.toLowerCase();
+      };
+      zoneT.addEventListener('click', montrer); r.addEventListener('click', montrer);
+      svg.appendChild(r); svg.appendChild(zoneT);
+    });
+    g.appendChild(svg); g.appendChild(info);
+    return g;
+  }
+  function p2BlocMesures(){
+    var bloc = p2El('div', 'p2-bloc');
+    bloc.appendChild(p2El('h3', '', 'Search Console — 30 derniers jours'));
+    var pts = (p2Detail && p2Detail.mesures_par_jour) || [];
+    var aDesDonnees = pts.some(function(p){ return p.impressions != null || p.clics != null; });
+    if (!aDesDonnees){
+      var branche = p2Detail && p2Detail.site && p2Detail.site.gsc_property;
+      var resume = (p2Detail && p2Detail.mesures_30_jours) || [];
+      var aResume = resume.some(function(m){ return m.source === 'gsc_total'; });
+      var txt = !branche && !aResume ? 'Search Console pas encore branché.'
+        : (aResume && !p2Detail.mesures_par_jour ? 'Mesures disponibles, graphique en cours de mise à jour côté serveur.' : 'Aucune mesure Search Console sur les 30 derniers jours.');
+      bloc.appendChild(p2El('p', 'p2-note', txt));
+      return bloc;
+    }
+    bloc.appendChild(p2Graphique('Impressions', pts, 'impressions'));
+    bloc.appendChild(p2Graphique('Clics', pts, 'clics'));
+    bloc.appendChild(p2El('p', 'p2-note', pts.length + ' jour' + (pts.length > 1 ? 's' : '') + ' mesuré' + (pts.length > 1 ? 's' : '') + ' (Search Console a 2 à 3 jours de retard).'));
+    return bloc;
+  }
+
+  // -- Reglages + fiche site --
+  function p2Kv(parent, k, v){ var l = p2El('div', 'p2-kv'); l.appendChild(p2El('span', '', k)); l.appendChild(p2El('span', '', v)); parent.appendChild(l); }
+  function p2BlocReglages(){
+    var bloc = p2El('div', 'p2-bloc');
+    bloc.appendChild(p2El('h3', '', 'Réglages'));
+    var reg = (p2Detail && p2Detail.reglages) || {};
+    var site = (p2Detail && p2Detail.site) || {};
+    var mode = reg.modes && reg.modes.defaut;
+    p2Kv(bloc, 'Mode', P2_MODE[mode] || mode || 'Non défini');
+    p2Kv(bloc, 'Abonnement', site.abonnement && site.abonnement !== 'aucun' ? site.abonnement : 'Aucun');
+    p2Kv(bloc, 'Audit', reg.frequence_audit === 'mensuel' ? 'Mensuel' : (reg.frequence_audit || 'Non défini'));
+    p2Kv(bloc, 'Envoi du rapport au client', reg.envoi_client_actif ? 'Activé' : 'Désactivé');
+    return bloc;
+  }
+  function p2Texte(v, prof){
+    prof = prof || 0;
+    if (v == null) return '';
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return String(v === true ? 'oui' : v === false ? 'non' : v);
+    if (prof > 2) return '…';
+    if (Array.isArray(v)) return v.map(function(x){ return p2Texte(x, prof + 1); }).filter(Boolean).join(', ');
+    return Object.keys(v).map(function(k){ var t = p2Texte(v[k], prof + 1); return t ? (k.replace(/_/g, ' ') + ' : ' + t) : ''; }).filter(Boolean).join(' · ');
+  }
+  function p2BlocFiche(){
+    var bloc = p2El('div', 'p2-bloc');
+    bloc.appendChild(p2El('h3', '', 'Fiche site'));
+    var fiche = (p2Detail && p2Detail.fiche) || [];
+    if (!fiche.length){ bloc.appendChild(p2El('p', 'p2-note', 'Fiche site encore vide.')); return bloc; }
+    fiche.forEach(function(f){
+      var l = p2El('div', 'p2-fiche');
+      var cle = p2El('div', 'p2-fiche-cle');
+      cle.appendChild(p2El('span', '', String(f.cle || '').replace(/_/g, ' ')));
+      cle.appendChild(p2El('span', 'p2-src ' + (P2_SOURCE[f.source] ? f.source : ''), P2_SOURCE[f.source] || f.source || ''));
+      l.appendChild(cle);
+      var t = p2Texte(f.valeur);
+      l.appendChild(p2El('div', 'p2-fiche-val', t.length > 400 ? t.slice(0, 400) + '…' : (t || '—')));
+      bloc.appendChild(l);
+    });
+    return bloc;
+  }
+
+  // -- Ouverture / fermeture / actualisation --
+  function plume2Open(){
+    plume2view.classList.add('open');
+    if (p2Site){ p2ChargerSite(); p2Planifier(); return; }
+    plume2Body.innerHTML = ''; plume2Body.appendChild(p2El('p', 'p2-vide', 'Chargement…'));
+    p2ChargerListe();
+  }
+  function plume2Close(){ plume2view.classList.remove('open'); p2ArreterSuivi(); }
+  document.getElementById('sh-plume2').addEventListener('click', function(){ siteSheetOpen(false); plume2Open(); });
+  document.getElementById('plume2-close').addEventListener('click', plume2Close);
+  plume2Back.addEventListener('click', p2RetourListe);
+  plume2RefreshBtn.addEventListener('click', function(){
+    if (plume2RefreshBtn.classList.contains('spin')) return;
+    plume2RefreshBtn.classList.add('spin');
+    var fin = function(){ plume2RefreshBtn.classList.remove('spin'); };
+    if (p2Site){ p2ChargerSite(fin); if (p2RunActif()) p2Interroger(); } else p2ChargerListe(fin);
+  });
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible') p2Planifier(); else p2ArreterSuivi();
   });
 
   // ---- Notes (cerveau de notes partagé Mathéo/Dorian : objectifs, tâches, idées) ----
