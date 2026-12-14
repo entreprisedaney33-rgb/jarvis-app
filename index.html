@@ -4961,8 +4961,11 @@
   .p2-fiche-val{font-size:13.5px; line-height:1.5; color:var(--p2-texte2); overflow-wrap:anywhere}
   .p2-src{font-size:11px; font-weight:700; border-radius:99px; padding:2px 8px; white-space:nowrap}
   .p2-src.valide_client{background:var(--p2-ok-fond); color:var(--p2-ok-texte)}
-  .p2-src.saisi_m22{background:var(--p2-interne); color:var(--p2-texte2); border:1px solid var(--p2-bord)}
-  .p2-src.deduit{background:transparent; color:var(--p2-libelle); border:1px dashed #4A4E5A}
+  /* 14/12/2026 (fiche validable) : « Confirmé M22 » en vert comme « Validé client », « Déduit par
+     PLUME » en dore (a valider). Indicateurs : fond plein, jamais de contour (principe 2). */
+  .p2-src.saisi_m22{background:var(--p2-ok-fond); color:var(--p2-ok-texte)}
+  .p2-src.deduit{background:#2B2416; color:var(--p2-or)}
+  .p2-src.rejetee{background:var(--p2-interne); color:var(--p2-libelle)}
   .p2-branche{display:flex; gap:12px; align-items:flex-start; padding:12px; border-radius:14px; margin-top:8px; border:1px solid var(--p2-bord); background:var(--p2-interne)}
   .p2-branche.manque{background:var(--p2-afaire-fond); border-color:#3A2A1E}
   .p2-point{flex:0 0 10px; width:10px; height:10px; border-radius:50%; margin-top:5px}
@@ -4978,11 +4981,105 @@
   .p2-kv span:first-child{color:var(--p2-libelle)}
   .p2-kv span:last-child{text-align:right; color:var(--p2-texte); font-weight:600}
   .p2-bientot{color:var(--p2-texte2); text-align:center; padding:40px 16px; font-size:14.5px; line-height:1.5}
+  /* -- Fiche site validable (14/12/2026) -- */
+  .p2-etat.avalider{background:#2B2416; color:var(--p2-or)}
+  .p2-fiche-resume{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:4px 0 12px}
+  .p2-compteur{font-size:13px; font-weight:700; padding:5px 10px; border-radius:99px; background:#2B2416; color:var(--p2-or)}
+  .p2-actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .p2-bouton{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border-radius:12px;
+    font-size:14px; font-weight:700; cursor:pointer; border:1px solid var(--p2-bord); background:var(--p2-interne); color:var(--p2-texte);
+    -webkit-tap-highlight-color:transparent; max-width:100%;
+  }
+  .p2-bouton.or{background:var(--p2-or); border-color:var(--p2-or); color:var(--p2-sur-or)}
+  .p2-bouton.afaire{background:var(--p2-afaire-fond); border-color:#4A2F1F; color:var(--p2-afaire-texte)}
+  .p2-bouton.lien{background:transparent; border-color:transparent; color:var(--p2-or); padding:0 4px; font-weight:600}
+  .p2-bouton:disabled{opacity:.55; cursor:default}
+  .p2-bouton.large{width:100%}
+  .p2-lecture{margin:0 0 6px}
+  .p2-lecture-etat{font-size:13px; line-height:1.45; color:var(--p2-texte2); margin:8px 0 0}
+  .p2-lecture-etat.alerte{padding:10px 12px; border-radius:12px; background:var(--p2-afaire-fond); color:var(--p2-afaire-texte)}
+  .p2-fiche-val ul{margin:0; padding-left:18px}
+  .p2-fiche-val li + li{margin-top:2px}
+  .p2-preuves{margin-top:8px; padding:10px 12px; border-radius:12px; background:var(--p2-interne)}
+  .p2-preuve + .p2-preuve{margin-top:10px; padding-top:10px; border-top:1px solid var(--p2-bord)}
+  .p2-preuve a{color:var(--p2-or); font-size:13px; font-weight:600; overflow-wrap:anywhere; word-break:break-word}
+  .p2-preuve blockquote{margin:6px 0 0; padding-left:10px; border-left:2px solid var(--p2-bord); font-size:13px; line-height:1.5; color:var(--p2-texte); font-style:italic; overflow-wrap:anywhere}
+  .p2-preuve small{display:block; margin-top:4px; font-size:12px; color:var(--p2-libelle)}
+  .p2-form{margin-top:10px; display:flex; flex-direction:column; gap:8px}
+  .p2-form label{font-size:12.5px; font-weight:600; color:var(--p2-libelle)}
+  .p2-form select, .p2-form textarea{
+    width:100%; box-sizing:border-box; border-radius:12px; border:1px solid var(--p2-bord); background:var(--p2-interne); color:var(--p2-texte);
+    font-family:inherit; font-size:16px; padding:10px 12px;
+  }
+  .p2-form select{min-height:44px}
+  .p2-form textarea{min-height:110px; resize:vertical; line-height:1.45}
+  .p2-form-compte{font-size:12px; color:var(--p2-libelle); text-align:right}
+  .p2-confirme{margin-top:10px; padding:12px; border-radius:12px; background:var(--p2-interne)}
+  .p2-confirme p{margin:0; font-size:13.5px; line-height:1.45; color:var(--p2-texte)}
+  .p2-repli{margin-top:12px; border-top:1px solid var(--p2-bord)}
+  .p2-repli > summary{
+    list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center; gap:8px;
+    font-size:13.5px; font-weight:700; color:var(--p2-texte2); -webkit-tap-highlight-color:transparent;
+  }
+  .p2-repli > summary::-webkit-details-marker{display:none}
+  .p2-repli > summary::before{content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition:transform .15s; flex:0 0 auto; margin:0 3px}
+  .p2-repli[open] > summary::before{transform:rotate(45deg)}
+  .p2-fiche.rejetee .p2-fiche-cle, .p2-fiche.rejetee .p2-fiche-val{color:var(--p2-libelle)}
+  /* -- Onglet Audit technique (14/12/2026) --
+     5 gravites : teinte ET luminosite differentes (lisible sans la couleur), libelle ecrit. */
+  .p2-gravites{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin-bottom:14px}
+  .p2-grav{border-radius:14px; padding:10px 4px 9px; text-align:center; min-width:0}
+  .p2-grav b{display:block; font-family:var(--p2-titre-police); font-size:22px; font-weight:700; line-height:1.1}
+  .p2-grav span{display:block; font-size:11px; font-weight:700; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .p2-grav.critique{background:#F08A4B; color:#1A0E06}
+  .p2-grav.importante{background:#E8B86B; color:#14110C}
+  .p2-grav.moderee{background:#4A3424; color:#F7C6A3}
+  .p2-grav.mineure{background:#24262E; color:#C9CCD6}
+  .p2-grav.info{background:#121318; color:#8E92A0; box-shadow:inset 0 0 0 1px #23252D}
+  .p2-grav.zero{opacity:.55}
+  .p2-audit-date{font-size:12.5px; color:var(--p2-libelle); margin:0 0 14px}
+  .p2-scores{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 4px}
+  .p2-score{background:var(--p2-interne); border-radius:14px; padding:12px; min-width:0}
+  .p2-score span{display:block; font-size:12px; font-weight:600; color:var(--p2-libelle)}
+  .p2-score b{display:block; font-family:var(--p2-titre-police); font-size:40px; font-weight:700; line-height:1.05; margin-top:4px}
+  .p2-score b.bon{color:var(--p2-ok)} .p2-score b.moyen{color:var(--p2-or)} .p2-score b.faible{color:var(--p2-afaire)}
+  .p2-score small{display:block; font-size:12px; color:var(--p2-texte2); margin-top:2px}
+  .p2-etiquette{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:3px 8px; border-radius:99px; background:var(--p2-interne); color:var(--p2-texte2); margin:14px 0 4px}
+  .p2-etiquette.terrain{background:var(--p2-ok-fond); color:var(--p2-ok-texte)}
+  .p2-metriques{width:100%; border-collapse:collapse; font-size:13.5px}
+  .p2-metriques th, .p2-metriques td{padding:9px 0; text-align:right; border-top:1px solid var(--p2-bord); font-weight:600}
+  .p2-metriques th{color:var(--p2-libelle); font-weight:600; font-size:12px}
+  .p2-metriques th:first-child, .p2-metriques td:first-child{text-align:left; color:var(--p2-texte2); font-weight:500}
+  .p2-metriques td{color:var(--p2-texte)}
+  .p2-metriques th + th, .p2-metriques td + td{padding-left:12px; white-space:nowrap}
+  .p2-gravite-titre{font-family:var(--p2-titre-police); font-size:15px; font-weight:700; margin:16px 0 4px; color:var(--p2-texte); display:flex; align-items:center; gap:8px}
+  .p2-gravite-titre i{width:10px; height:10px; border-radius:50%; flex:0 0 auto; padding:0}
+  /* iPhone : la carte Vitesse passe avant la liste des anomalies (ordre demande) ; grand ecran : a droite. */
+  .p2-audit > .p2-col:last-child{order:-1}
+  .p2-anom{border-top:1px solid var(--p2-bord)}
+  .p2-anom > summary{
+    list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center; gap:10px; padding:8px 0;
+    font-size:14px; color:var(--p2-texte); -webkit-tap-highlight-color:transparent;
+  }
+  .p2-anom > summary::-webkit-details-marker{display:none}
+  .p2-anom > summary::after{content:""; width:7px; height:7px; border-right:2px solid var(--p2-libelle); border-bottom:2px solid var(--p2-libelle); transform:rotate(45deg); margin:0 4px 3px auto; flex:0 0 auto; transition:transform .15s}
+  .p2-anom[open] > summary::after{transform:rotate(-135deg); margin-bottom:-3px}
+  .p2-anom-lib{flex:1 1 auto; min-width:0; line-height:1.35}
+  .p2-anom-nb{flex:0 0 auto; font-size:12.5px; color:var(--p2-texte2); white-space:nowrap}
+  .p2-anom ul{list-style:none; margin:0 0 10px; padding:0}
+  .p2-anom li{padding:8px 0 8px 12px; border-left:2px solid var(--p2-bord); margin-left:2px}
+  .p2-anom li a, .p2-anom li .p2-url{display:block; font-size:13px; color:var(--p2-or); overflow-wrap:anywhere; word-break:break-word; line-height:1.4}
+  .p2-anom li .p2-url{color:var(--p2-texte2)}
+  .p2-anom li small{display:block; font-size:12px; color:var(--p2-libelle); margin-top:2px}
+  @media (max-width: 460px){ .p2-gravites{gap:5px} .p2-grav{padding:10px 1px 9px} .p2-grav span{font-size:10.5px; letter-spacing:-.01em} }
+  @media (max-width: 360px){ .p2-grav span{font-size:9.5px} .p2-grav b{font-size:19px} }
   @media (min-width: 900px){
     #plume2-body{padding-left:28px; padding-right:28px}
     .p2-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
     .p2-sites{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
     .p2-grille{grid-template-columns:minmax(0,1fr) 300px; align-items:start}
+    .p2-audit > .p2-col:last-child{order:0}
     .p2-phases{grid-template-columns:repeat(3,minmax(0,1fr))}
   }
   /* Panneau plein ecran "Notes" (2026-07-25) — cerveau de notes partage Matheo/Dorian (objectifs,
@@ -9674,8 +9771,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.33';
-  var BUILD = 132;
+  var APPV_LABO = '1.34';
+  var BUILD = 133;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -28919,7 +29016,8 @@ function ikxRepartir(centimes, poids) {
   // ---- PLUME v2 (14/12/2026) : nouvel onglet SEO ----
   // L'app ne parle qu'au relais n8n « plume-v2 » (code LABO, comme partout) ; le relais seul
   // detient l'acces au worker PLUME v2. Aucun jeton du worker ici. Actions : lister_sites,
-  // voir_site, lancer_mois, voir_run. Suivi d'un cycle : voir_run toutes les 3 s, SEULEMENT
+  // voir_site, lancer_mois, voir_run ; depuis LABO 1.34 : fiche (valider / modifier / rejeter /
+  // ajouter), lancer_comprehension, voir_audit. Suivi d'un cycle : voir_run toutes les 3 s, SEULEMENT
   // pendant un cycle en cours, onglet ouvert sur « Vue d'ensemble » et page visible.
   var API_PLUME_V2 = 'https://n8n-self-hosted-t0pz.onrender.com/webhook/plume-v2';
   function postPlume2(payload, onOk, onErr){
@@ -28944,7 +29042,7 @@ function ikxRepartir(centimes, poids) {
   var P2_AGENTS_BRANCHES = false; // passe a true le jour ou les agents font un vrai travail
   var P2_TYPE = { netlify_statique:'Netlify', shopify:'Shopify', manuel:'Manuel', depot_git:'Dépôt Git', wordpress:'WordPress' };
   var P2_PHASES = [
-    { t:'1 · Collecte', m:['audit', 'mots_cles', 'concurrence'] },
+    { t:'1 · Collecte', m:['mesure', 'audit', 'mots_cles', 'concurrence'] },
     { t:'2 · Décision', m:['strategie'] },
     { t:'3 · Production', m:['redaction', 'controle', 'publication', 'rapport'] }
   ];
@@ -28960,7 +29058,22 @@ function ikxRepartir(centimes, poids) {
   var P2_RUN = { en_attente:'En attente', en_cours:'En cours', termine:'Terminé', echec:'Échec', annule:'Annulé' };
   var P2_ETAPE = { en_attente:'En attente', en_cours:'En cours…', termine:'Terminé', saute:'Sauté', echec:'Échec' };
   var P2_MODULE = { audit:'Audit technique', mots_cles:'Mots-clés', concurrence:'Concurrence', strategie:'Stratégie du mois', redaction:'Rédaction', controle:'Contrôle qualité', publication:'Publication', rapport:'Rapport', mesure:'Mesure' };
-  var P2_SOURCE = { valide_client:'Validé client', saisi_m22:'Saisi M22', deduit:'Déduit' };
+  var P2_SOURCE = { valide_client:'Validé client', saisi_m22:'Confirmé M22', deduit:'Déduit par PLUME' };
+  // 14/12/2026 : les 13 champs que l'agent « compréhension du site » remplit, dans l'ordre affiché,
+  // puis les clés plus anciennes (fiches saisies à la main dans l'ancien PLUME).
+  var P2_CHAMPS = [
+    ['nom_commercial', 'Nom commercial'], ['activite', 'Activité'], ['prestations', 'Prestations'], ['produits', 'Produits'],
+    ['zone_intervention', 'Zone d’intervention'], ['adresse', 'Adresse'], ['telephone', 'Téléphone'], ['email', 'E-mail'],
+    ['horaires', 'Horaires'], ['langues', 'Langues'], ['clientele_cible', 'Clientèle visée'],
+    ['points_differenciants', 'Points différenciants'], ['ton_redactionnel', 'Ton']
+  ];
+  var P2_LIBELLE_CLE = {
+    identite:'Identité', zone:'Zone', interdits_bloquants:'Interdits', prestations_autorisees:'Prestations autorisées',
+    vocabulaire_impose:'Vocabulaire imposé', specialites:'Spécialités', carte:'Carte', contact:'Contact', test_plume:'Test PLUME'
+  };
+  P2_CHAMPS.forEach(function(c){ P2_LIBELLE_CLE[c[0]] = c[1]; });
+  var P2_GRAVITES = [['critique', 'Critique'], ['importante', 'Importante'], ['moderee', 'Modérée'], ['mineure', 'Mineure'], ['info', 'Info']];
+  var P2_CONFIANCE = { haute:'confiance haute', moyenne:'confiance moyenne', basse:'confiance basse' };
   var P2_MODE = { proposition:'Proposition', semi_autonome:'Semi-autonome', autonome:'Autonome' };
   var P2_ONGLETS = [
     { k:'vue', l:'Vue d’ensemble' }, { k:'perf', l:'Performances' }, { k:'audit', l:'Audit technique' },
@@ -28977,6 +29090,15 @@ function ikxRepartir(centimes, poids) {
   var p2Lancement = false;  // appui en cours sur « Lancer »
   var p2CyclesMois = null;  // cycles du mois hors tests (worker)
   var p2ListeChargee = false, p2ListeErreur = '', p2ErreurSite = '';
+  // Fiche validable (LABO 1.34) : etat d'affichage de la carte « Fiche site », remis a zero a
+  // chaque changement de site. edition : cle en cours de modification ('__ajout' pour un ajout) ;
+  // confirme : cle a rejeter ('__tout' pour « Tout valider ») ; preuves : cles depliees.
+  var p2FicheUi = null;
+  var p2Lecture = null;     // { siteId, id, debut } pendant une lecture du site par PLUME
+  var p2LectureMsg = null;  // { texte, alerte }
+  var p2LectureTimer = null;
+  var p2Audit = null;       // { siteId, data, erreur }
+  function p2FicheUiNeuve(){ return { edition:null, confirme:null, preuves:{}, brouillon:'', champAjout:'', occupe:false, msg:'', progression:'' }; }
 
   function p2Svg(nom, taille, trait){
     var s = p2El('span', 'p2-ic'); s.setAttribute('aria-hidden', 'true');
@@ -29008,7 +29130,8 @@ function ikxRepartir(centimes, poids) {
       if (b.classList.contains('spin')) return;
       b.classList.add('spin');
       var fin = function(){ b.classList.remove('spin'); };
-      if (p2Site){ p2ChargerSite(fin); if (p2RunActif()){ p2ArreterSuivi(); p2Interroger(); } } else p2ChargerListe(fin);
+      if (p2Site && p2Onglet === 'audit') p2ChargerAudit(true, fin);
+      else if (p2Site){ p2ChargerSite(fin); if (p2RunActif()){ p2ArreterSuivi(); p2Interroger(); } } else p2ChargerListe(fin);
     });
     return b;
   }
@@ -29018,10 +29141,50 @@ function ikxRepartir(centimes, poids) {
   function p2PeutSuivre(){
     return p2RunActif() && plume2view.classList.contains('open') && !!p2Site && p2Onglet === 'vue' && document.visibilityState === 'visible';
   }
-  function p2ArreterSuivi(){ if (p2Timer){ clearTimeout(p2Timer); p2Timer = null; } }
+  function p2ArreterSuivi(){
+    if (p2Timer){ clearTimeout(p2Timer); p2Timer = null; }
+    if (p2LectureTimer){ clearTimeout(p2LectureTimer); p2LectureTimer = null; }
+  }
   function p2Planifier(){
-    p2ArreterSuivi();
+    if (p2Timer){ clearTimeout(p2Timer); p2Timer = null; }
     if (p2PeutSuivre()) p2Timer = setTimeout(p2Interroger, 3000);
+    p2PlanifierLecture();
+  }
+  // Lecture du site par PLUME : relecture de la fiche toutes les 4 s, memes conditions que le
+  // suivi d'un cycle (onglet ouvert sur la Vue d'ensemble, page visible), 6 minutes au plus.
+  function p2LectureActive(){ return !!(p2Lecture && p2Site && p2Lecture.siteId === p2Site.id); }
+  function p2PlanifierLecture(){
+    if (p2LectureTimer) return;
+    if (!p2LectureActive() || !plume2view.classList.contains('open') || p2Onglet !== 'vue' || document.visibilityState !== 'visible') return;
+    p2LectureTimer = setTimeout(function(){
+      p2LectureTimer = null;
+      if (!p2LectureActive()) return;
+      if (Date.now() - p2Lecture.debut > 6 * 60 * 1000){
+        p2Lecture = null;
+        p2LectureMsg = { texte:'La lecture prend plus de temps que prévu. Actualisez la fiche dans un moment.', alerte:true };
+        p2MajFiche(); return;
+      }
+      p2ChargerSite();
+    }, 4000);
+  }
+  // Appele a chaque relecture de la fiche : la lecture est-elle terminee ?
+  function p2SuivreLecture(){
+    var c = p2Detail && p2Detail.derniere_comprehension;
+    if (!p2LectureActive()){
+      // Ouverture d'un site dont une lecture tourne deja (lancee ailleurs) : on la suit aussi.
+      if (c && c.statut === 'en_cours' && p2Site && !p2Lecture){ p2Lecture = { siteId: p2Site.id, id: c.id, debut: Date.now() }; p2PlanifierLecture(); }
+      return;
+    }
+    if (!c || (p2Lecture.id && c.id !== p2Lecture.id) || c.statut === 'en_cours'){ p2PlanifierLecture(); return; }
+    p2Lecture = null;
+    if (c.statut === 'termine'){
+      var n = Number(c.valeurs_retenues || 0);
+      p2LectureMsg = { texte: 'Lecture terminée : ' + n + ' information' + (n > 1 ? 's' : '') + ' trouvée' + (n > 1 ? 's' : '') + ', à valider ci-dessous.', alerte:false };
+    } else if (c.statut === 'saute'){
+      p2LectureMsg = { texte: c.raison || 'PLUME n’a pas pu lire ce site.', alerte:true };
+    } else {
+      p2LectureMsg = { texte: 'La lecture a échoué' + (c.raison ? ' : ' + c.raison : '.'), alerte:true };
+    }
   }
   function p2Interroger(){
     p2Timer = null;
@@ -29087,6 +29250,16 @@ function ikxRepartir(centimes, poids) {
     e.setAttribute('aria-label', lib + (ok ? ' : en place' : ' : à faire'));
     parent.appendChild(e);
   }
+  // Etiquette « Fiche site » a 3 etats. Des infos a valider passent avant la coche : c'est
+  // l'action attendue (meme ordre que l'action du pied de carte).
+  function p2EtatFiche(parent, s){
+    var n = Number(s.fiche_a_valider || 0);
+    if (n > 0){
+      var e = p2El('span', 'p2-etat avalider', 'À valider (' + n + ')');
+      e.setAttribute('aria-label', 'Fiche site : ' + n + ' information' + (n > 1 ? 's' : '') + ' à valider');
+      parent.appendChild(e);
+    } else p2Etat(parent, s.fiche_remplie !== false, 'Fiche site');
+  }
   function p2CarteSite(s, aBrancher){
     var c = p2El('button', 'p2-site'); c.type = 'button';
     var haut = p2El('span', 'p2-site-haut');
@@ -29098,9 +29271,11 @@ function ikxRepartir(centimes, poids) {
     c.appendChild(haut);
     var r = s.dernier_run, na = Number(s.alertes_ouvertes || 0), m = p2Manques(s);
     var etats = p2El('span', 'p2-etats');
+    var aValider = Number(s.fiche_a_valider || 0);
     if (aBrancher){
-      p2Etat(etats, !m.gsc, 'Search Console'); p2Etat(etats, !m.fiche, 'Fiche site'); p2Etat(etats, !!(r && r.statut === 'termine'), 'Cycle');
+      p2Etat(etats, !m.gsc, 'Search Console'); p2EtatFiche(etats, s); p2Etat(etats, !!(r && r.statut === 'termine'), 'Cycle');
     } else {
+      if (aValider) p2EtatFiche(etats, s);
       var mini = p2El('span', 'p2-mini');
       [['Clics · 30 j', s.clics_30j], ['Impressions · 30 j', s.impressions_30j]].forEach(function(x){
         var k = p2El('span', 'p2-case'); k.appendChild(p2El('span', '', x[0])); k.appendChild(p2El('b', '', x[1] == null ? '—' : p2Nombre(x[1]))); mini.appendChild(k);
@@ -29111,7 +29286,7 @@ function ikxRepartir(centimes, poids) {
     if (etats.childNodes.length) c.appendChild(etats);
     var pied = p2El('span', 'p2-site-pied');
     pied.appendChild(p2El('span', 'p2-site-cycle', p2EtatCycle(r)));
-    pied.appendChild(p2El('span', 'p2-site-action', aBrancher ? (m.gsc ? 'Brancher Search Console →' : 'Compléter la fiche →') : 'Ouvrir →'));
+    pied.appendChild(p2El('span', 'p2-site-action', m.gsc ? 'Brancher Search Console →' : aValider ? 'Valider la fiche →' : m.fiche ? 'Compléter la fiche →' : 'Ouvrir →'));
     c.appendChild(pied);
     c.addEventListener('click', function(){ p2OuvrirSite(s); });
     return c;
@@ -29134,6 +29309,8 @@ function ikxRepartir(centimes, poids) {
   function p2OuvrirSite(s){
     p2ArreterSuivi();
     p2Site = s; p2Detail = null; p2Onglet = 'vue'; p2RunMsg = ''; p2ErreurSite = ''; p2Run = null;
+    p2FicheUi = p2FicheUiNeuve(); p2LectureMsg = null; p2Audit = null;
+    if (p2Lecture && p2Lecture.siteId !== s.id) p2Lecture = null;
     p2RenderFiche();
     plume2Body.scrollTop = 0;
     p2ChargerSite();
@@ -29155,7 +29332,7 @@ function ikxRepartir(centimes, poids) {
     var siteId = p2Site.id;
     postPlume2({ action:'voir_site', site_id: siteId }, function(j){
       if (!p2Site || p2Site.id !== siteId) return;
-      p2Detail = j; p2ErreurSite = ''; p2RenderFiche();
+      p2Detail = j; p2ErreurSite = ''; p2SuivreLecture(); p2RenderFiche();
       if (onDone) onDone();
     }, function(err){
       if (!p2Site || p2Site.id !== siteId) return;
@@ -29166,6 +29343,7 @@ function ikxRepartir(centimes, poids) {
   function p2RetourListe(){
     p2ArreterSuivi();
     p2Site = null; p2Detail = null; p2Run = null; p2RunMsg = ''; p2ErreurSite = '';
+    p2FicheUi = null; p2Lecture = null; p2LectureMsg = null; p2Audit = null;
     p2RenderListe();
     plume2Body.scrollTop = 0;
     p2ChargerListe();
@@ -29205,6 +29383,7 @@ function ikxRepartir(centimes, poids) {
     page.appendChild(tabs);
     var zone = p2El('div', ''); zone.id = 'p2-zone';
     page.appendChild(zone);
+    if (p2Onglet === 'audit'){ p2RenderAudit(zone); return; }
     if (p2Onglet !== 'vue'){
       var nom = '';
       P2_ONGLETS.forEach(function(o){ if (o.k === p2Onglet) nom = o.l; });
@@ -29387,7 +29566,9 @@ function ikxRepartir(centimes, poids) {
     bloc.appendChild(p2El('h2', 'p2-carte-titre', 'À brancher'));
     var site = (p2Detail && p2Detail.site) || {}, fiche = (p2Detail && p2Detail.fiche) || [];
     p2LigneBranche(bloc, !!site.gsc_property, 'Search Console', 'Sans lui, pas de mots-clés ni de mesures.');
-    p2LigneBranche(bloc, fiche.length > 0, 'Fiche site', 'Carte, horaires, spécialités : ce que les agents ont le droit d’écrire.');
+    // Fiche « remplie » = au moins une info confirmée (M22 ou client), comme fiche_remplie du worker.
+    var ficheOk = fiche.some(function(f){ return f.statut !== 'rejetee' && (f.source === 'saisi_m22' || f.source === 'valide_client'); });
+    p2LigneBranche(bloc, ficheOk, 'Fiche site', 'Carte, horaires, spécialités : ce que les agents ont le droit d’écrire.');
     // « En ligne » est vrai par construction : la fiche vient d'etre lue sur le moteur.
     var m = p2El('div', 'p2-moteur'); m.appendChild(p2El('span', 'p2-point')); m.appendChild(p2El('span', '', 'Moteur PLUME · En ligne'));
     bloc.appendChild(m);
@@ -29401,22 +29582,410 @@ function ikxRepartir(centimes, poids) {
     if (Array.isArray(v)) return v.map(function(x){ return p2Texte(x, prof + 1); }).filter(Boolean).join(', ');
     return Object.keys(v).map(function(k){ var t = p2Texte(v[k], prof + 1); return t ? (k.replace(/_/g, ' ') + ' : ' + t) : ''; }).filter(Boolean).join(' · ');
   }
+  // -- Fiche site validable (LABO 1.34) --
+  // Une info deduite par PLUME porte { valeur, preuves[] } ; une info confirmee par M22 depuis
+  // l'app porte { valeur, saisi_le, saisi_par } ; les fiches de l'ancien PLUME ont leur propre forme.
+  function p2Libelle(cle){
+    var c = String(cle || '');
+    return P2_LIBELLE_CLE[c] || (c.charAt(0).toUpperCase() + c.slice(1)).replace(/_/g, ' ');
+  }
+  function p2ValeurBrute(f){
+    var v = f.valeur;
+    if (v && typeof v === 'object' && !Array.isArray(v) && ('valeur' in v) && ('preuves' in v || 'saisi_le' in v || 'deduit_par' in v)) return v.valeur;
+    return v;
+  }
+  function p2PreuvesDe(f){ var v = f.valeur; return (v && typeof v === 'object' && Array.isArray(v.preuves)) ? v.preuves : []; }
+  function p2TexteEdition(f){
+    var v = p2ValeurBrute(f);
+    if (Array.isArray(v) && v.every(function(x){ return typeof x !== 'object'; })) return v.join('\n');
+    return p2Texte(v);
+  }
+  function p2LienSur(url){ return /^https?:\/\//i.test(String(url || '')) ? String(url) : null; }
+  function p2UrlCourte(url, domaine){
+    var u = String(url || '').replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+    var d = String(domaine || '').replace(/^www\./i, '');
+    if (d && (u === d || u === d + '/')) return 'Accueil (' + d + ')';
+    if (d && u.indexOf(d + '/') === 0) u = u.slice(d.length);
+    return u.length > 90 ? u.slice(0, 56) + '…' + u.slice(-30) : u;
+  }
+  function p2Date(iso){
+    if (!iso) return '';
+    var d = new Date(iso);
+    return isNaN(d) ? String(iso) : d.toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', year:'numeric' });
+  }
+  function p2ValeurAffichee(f){
+    var v = p2ValeurBrute(f), box = p2El('div', 'p2-fiche-val');
+    if (Array.isArray(v) && v.length > 1 && v.every(function(x){ return typeof x !== 'object'; })){
+      var ul = p2El('ul', '');
+      v.slice(0, 30).forEach(function(x){ ul.appendChild(p2El('li', '', String(x))); });
+      box.appendChild(ul);
+    } else {
+      var t = p2Texte(v);
+      box.textContent = t.length > 600 ? t.slice(0, 600) + '…' : (t || '—');
+    }
+    return box;
+  }
+  function p2Bouton(texte, cls, action){
+    var b = p2El('button', 'p2-bouton' + (cls ? ' ' + cls : ''), texte); b.type = 'button';
+    b.disabled = !!(p2FicheUi && p2FicheUi.occupe);
+    b.addEventListener('click', action);
+    return b;
+  }
+  function p2MajFiche(){
+    var ancien = document.getElementById('p2-fiche-carte');
+    if (ancien && ancien.parentNode) ancien.parentNode.replaceChild(p2BlocFiche(), ancien);
+  }
+  function p2Focus(id){ setTimeout(function(){ var e = document.getElementById(id); if (e) e.focus(); }, 0); }
+  function p2EnvoyerFiche(action, cle, valeur, onOk, onErr){
+    var p = { action:'fiche', site_id: p2Site.id, action_fiche: action, cle: cle };
+    if (valeur != null) p.valeur = valeur;
+    postPlume2(p, onOk, onErr);
+  }
+  // Une action sur une ligne : bouton bloque pendant l'envoi, fiche relue ensuite.
+  function p2ActionFiche(action, cle, valeur){
+    var ui = p2FicheUi, siteId = p2Site.id;
+    ui.occupe = true; ui.msg = ''; p2MajFiche();
+    p2EnvoyerFiche(action, cle, valeur, function(){
+      if (!p2Site || p2Site.id !== siteId) return;
+      ui.occupe = false; ui.edition = null; ui.confirme = null; ui.brouillon = ''; ui.champAjout = '';
+      p2ChargerSite();
+    }, function(err){
+      if (!p2Site || p2Site.id !== siteId) return;
+      ui.occupe = false; ui.msg = err; p2MajFiche();
+    });
+  }
+  // « Tout valider » : une validation apres l'autre (jamais en parallele), arret a la premiere erreur.
+  function p2ToutValider(cles){
+    var ui = p2FicheUi, siteId = p2Site.id, i = 0;
+    ui.occupe = true; ui.msg = ''; ui.confirme = null;
+    var suivante = function(){
+      if (!p2Site || p2Site.id !== siteId) return;
+      if (i >= cles.length){ ui.occupe = false; ui.progression = ''; p2ChargerSite(); return; }
+      ui.progression = 'Validation ' + (i + 1) + ' / ' + cles.length + '…'; p2MajFiche();
+      p2EnvoyerFiche('valider', cles[i], null, function(){ i++; suivante(); }, function(err){
+        if (!p2Site || p2Site.id !== siteId) return;
+        ui.occupe = false; ui.progression = '';
+        ui.msg = i + ' info' + (i > 1 ? 's' : '') + ' validée' + (i > 1 ? 's' : '') + ', arrêt sur « ' + p2Libelle(cles[i]) + ' » : ' + err;
+        p2ChargerSite();
+      });
+    };
+    suivante();
+  }
+  function p2LancerLecture(){
+    var siteId = p2Site.id;
+    p2LectureMsg = null;
+    p2Lecture = { siteId: siteId, id: null, debut: Date.now() };
+    p2MajFiche();
+    postPlume2({ action:'lancer_comprehension', site_id: siteId }, function(j){
+      if (!p2Lecture || p2Lecture.siteId !== siteId) return;
+      p2Lecture.id = (j.comprehension && j.comprehension.id) || null;
+      p2PlanifierLecture();
+    }, function(err, j){
+      if (!p2Site || p2Site.id !== siteId) return;
+      if (j && j.statut === 409){
+        // Une lecture tourne deja (lancee ailleurs) : on la suit jusqu'a la fin.
+        p2LectureMsg = { texte:'Une lecture est déjà en cours.', alerte:false };
+        p2PlanifierLecture();
+      } else {
+        p2Lecture = null;
+        p2LectureMsg = { texte: err, alerte:true };
+      }
+      p2MajFiche();
+    });
+  }
+  function p2FormValeur(parent, idChamp, valeurInitiale, onEnregistrer){
+    var ui = p2FicheUi;
+    var lab = p2El('label', '', 'Valeur (2 000 caractères au plus)'); lab.setAttribute('for', idChamp);
+    parent.appendChild(lab);
+    var ta = p2El('textarea', ''); ta.id = idChamp; ta.maxLength = 2000; ta.value = String(valeurInitiale || '').slice(0, 2000);
+    var compte = p2El('div', 'p2-form-compte', ta.value.length + ' / 2 000');
+    ta.addEventListener('input', function(){ ui.brouillon = ta.value; compte.textContent = ta.value.length + ' / 2 000'; });
+    parent.appendChild(ta); parent.appendChild(compte);
+    var act = p2El('div', 'p2-actions');
+    act.appendChild(p2Bouton(ui.occupe ? 'Enregistrement…' : 'Enregistrer', 'or', function(){
+      var v = ta.value.trim();
+      if (!v){ ui.msg = 'Écrivez une valeur avant d’enregistrer.'; p2MajFiche(); return; }
+      onEnregistrer(v);
+    }));
+    act.appendChild(p2Bouton('Annuler', '', function(){ ui.edition = null; ui.brouillon = ''; ui.champAjout = ''; ui.msg = ''; p2MajFiche(); }));
+    parent.appendChild(act);
+  }
+  function p2LigneFiche(f, actions){
+    var ui = p2FicheUi, rejetee = f.statut === 'rejetee', deduit = f.source === 'deduit';
+    var l = p2El('div', 'p2-fiche' + (rejetee ? ' rejetee' : ''));
+    var cle = p2El('div', 'p2-fiche-cle');
+    cle.appendChild(p2El('span', '', p2Libelle(f.cle)));
+    if (rejetee) cle.appendChild(p2El('span', 'p2-src rejetee', 'Rejetée'));
+    else cle.appendChild(p2El('span', 'p2-src ' + (P2_SOURCE[f.source] ? f.source : ''), P2_SOURCE[f.source] || f.source || ''));
+    l.appendChild(cle);
+    l.appendChild(p2ValeurAffichee(f));
+    if (!actions) return l;
+    var preuves = p2PreuvesDe(f);
+    if (deduit && preuves.length){
+      var ouvert = !!ui.preuves[f.cle];
+      var lien = p2Bouton(ouvert ? 'Masquer la preuve' : 'Voir la preuve', 'lien', function(){ ui.preuves[f.cle] = !ouvert; p2MajFiche(); });
+      lien.disabled = false; lien.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+      l.appendChild(lien);
+      if (ouvert){
+        var box = p2El('div', 'p2-preuves');
+        preuves.slice(0, 5).forEach(function(p){
+          var item = p2El('div', 'p2-preuve'), href = p2LienSur(p.url);
+          if (href){ var a = p2El('a', '', p2UrlCourte(p.url, p2Site && p2Site.domaine)); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; item.appendChild(a); }
+          else item.appendChild(p2El('span', 'p2-url', p.url || 'Source inconnue'));
+          if (p.citation) item.appendChild(p2El('blockquote', '', '« ' + p.citation + ' »'));
+          var meta = [];
+          if (preuves.length > 1 && p.valeur != null) meta.push(p2Texte(p.valeur));
+          if (P2_CONFIANCE[p.confiance]) meta.push(P2_CONFIANCE[p.confiance]);
+          if (meta.length) item.appendChild(p2El('small', '', meta.join(' · ')));
+          box.appendChild(item);
+        });
+        l.appendChild(box);
+      }
+    }
+    if (ui.edition === f.cle){
+      var form = p2El('div', 'p2-form');
+      p2FormValeur(form, 'p2-edit-val', ui.brouillon || p2TexteEdition(f), function(v){ p2ActionFiche('modifier', f.cle, v); });
+      l.appendChild(form);
+      return l;
+    }
+    if (ui.confirme === f.cle){
+      var c = p2El('div', 'p2-confirme');
+      c.appendChild(p2El('p', '', 'Rejeter cette information ? Elle restera dans l’historique.'));
+      var ca = p2El('div', 'p2-actions');
+      ca.appendChild(p2Bouton(ui.occupe ? 'Rejet…' : 'Rejeter', 'afaire', function(){ p2ActionFiche('rejeter', f.cle, null); }));
+      ca.appendChild(p2Bouton('Annuler', '', function(){ ui.confirme = null; p2MajFiche(); }));
+      c.appendChild(ca); l.appendChild(c);
+      return l;
+    }
+    var act = p2El('div', 'p2-actions');
+    if (deduit) act.appendChild(p2Bouton('Valider', 'or', function(){ p2ActionFiche('valider', f.cle, null); }));
+    act.appendChild(p2Bouton('Modifier', '', function(){ ui.edition = f.cle; ui.confirme = null; ui.brouillon = ''; ui.msg = ''; p2MajFiche(); p2Focus('p2-edit-val'); }));
+    if (deduit) act.appendChild(p2Bouton('Rejeter', '', function(){ ui.confirme = f.cle; ui.edition = null; ui.msg = ''; p2MajFiche(); }));
+    l.appendChild(act);
+    return l;
+  }
   function p2BlocFiche(){
-    var bloc = p2El('section', 'p2-carte');
+    if (!p2FicheUi) p2FicheUi = p2FicheUiNeuve();
+    var ui = p2FicheUi;
+    var bloc = p2El('section', 'p2-carte'); bloc.id = 'p2-fiche-carte';
     bloc.appendChild(p2El('h2', 'p2-carte-titre', 'Fiche site'));
     var fiche = (p2Detail && p2Detail.fiche) || [];
-    if (!fiche.length){ bloc.appendChild(p2El('p', 'p2-note', 'Fiche site encore vide.')); return bloc; }
-    fiche.forEach(function(f){
-      var l = p2El('div', 'p2-fiche');
-      var cle = p2El('div', 'p2-fiche-cle');
-      cle.appendChild(p2El('span', '', String(f.cle || '').replace(/_/g, ' ')));
-      cle.appendChild(p2El('span', 'p2-src ' + (P2_SOURCE[f.source] ? f.source : ''), P2_SOURCE[f.source] || f.source || ''));
-      l.appendChild(cle);
-      var t = p2Texte(f.valeur);
-      l.appendChild(p2El('div', 'p2-fiche-val', t.length > 400 ? t.slice(0, 400) + '…' : (t || '—')));
-      bloc.appendChild(l);
-    });
+    var rang = {}; P2_CHAMPS.forEach(function(c, i){ rang[c[0]] = i; });
+    var ordre = function(a, b){
+      var ra = rang[a.cle] != null ? rang[a.cle] : 100, rb = rang[b.cle] != null ? rang[b.cle] : 100;
+      return ra !== rb ? ra - rb : String(a.cle).localeCompare(String(b.cle));
+    };
+    var actives = fiche.filter(function(f){ return f.statut !== 'rejetee'; }).sort(ordre);
+    var rejetees = fiche.filter(function(f){ return f.statut === 'rejetee'; }).sort(ordre);
+    var aValider = actives.filter(function(f){ return f.source === 'deduit'; });
+    // En-tete : infos a valider + « Tout valider » (avec confirmation)
+    if (aValider.length){
+      var res = p2El('div', 'p2-fiche-resume');
+      res.appendChild(p2El('span', 'p2-compteur', aValider.length + ' info' + (aValider.length > 1 ? 's' : '') + ' à valider'));
+      if (ui.confirme !== '__tout') res.appendChild(p2Bouton(ui.progression || 'Tout valider', '', function(){ ui.confirme = '__tout'; ui.edition = null; ui.msg = ''; p2MajFiche(); }));
+      bloc.appendChild(res);
+      if (ui.confirme === '__tout'){
+        var c = p2El('div', 'p2-confirme');
+        c.appendChild(p2El('p', '', 'Valider les ' + aValider.length + ' infos déduites par PLUME ? Elles passeront en « Confirmé M22 », une par une.'));
+        var ca = p2El('div', 'p2-actions');
+        ca.appendChild(p2Bouton('Tout valider', 'or', function(){ p2ToutValider(aValider.map(function(f){ return f.cle; })); }));
+        ca.appendChild(p2Bouton('Annuler', '', function(){ ui.confirme = null; p2MajFiche(); }));
+        c.appendChild(ca); bloc.appendChild(c);
+      }
+    }
+    // Lecture du site par PLUME
+    var lect = p2El('div', 'p2-lecture'), enCours = p2LectureActive();
+    var bl = p2Bouton(enCours ? 'Lecture en cours…' : 'Demander à PLUME de lire le site', 'large', p2LancerLecture);
+    bl.insertBefore(p2Svg('plume', 18, 1.7), bl.firstChild);
+    bl.disabled = enCours || ui.occupe;
+    lect.appendChild(bl);
+    var dc = p2Detail && p2Detail.derniere_comprehension;
+    var msgL = p2LectureMsg || (!enCours && dc && dc.statut === 'saute' && dc.raison ? { texte: dc.raison, alerte:true } : null);
+    if (enCours) lect.appendChild(p2El('p', 'p2-lecture-etat', p2LectureMsg
+      ? p2LectureMsg.texte + ' La fiche se rechargera toute seule à la fin.'
+      : 'PLUME lit les pages du site (une minute environ). La fiche se recharge toute seule.'));
+    else if (msgL) lect.appendChild(p2El('p', 'p2-lecture-etat' + (msgL.alerte ? ' alerte' : ''), msgL.texte));
+    bloc.appendChild(lect);
+    if (ui.msg) bloc.appendChild(p2El('p', 'p2-msg', ui.msg));
+    if (ui.progression && ui.confirme !== '__tout' && !aValider.length) bloc.appendChild(p2El('p', 'p2-note', ui.progression));
+    if (!actives.length){
+      bloc.appendChild(p2El('p', 'p2-note', 'Fiche encore vide. Ajoutez les informations à la main ou demandez à PLUME de lire le site.'));
+    }
+    actives.forEach(function(f){ bloc.appendChild(p2LigneFiche(f, true)); });
+    // Ajout d'une info : choix du champ parmi les 13, puis la valeur
+    if (ui.edition === '__ajout'){
+      var form = p2El('div', 'p2-form');
+      var lab = p2El('label', '', 'Champ'); lab.setAttribute('for', 'p2-ajout-champ'); form.appendChild(lab);
+      var sel = p2El('select', ''); sel.id = 'p2-ajout-champ';
+      var o0 = p2El('option', '', 'Choisir un champ…'); o0.value = ''; sel.appendChild(o0);
+      var dejaActif = {}; actives.forEach(function(f){ dejaActif[f.cle] = true; });
+      P2_CHAMPS.forEach(function(c){
+        var o = p2El('option', '', c[1] + (dejaActif[c[0]] ? ' (déjà rempli : modifier)' : ''));
+        o.value = c[0]; o.disabled = !!dejaActif[c[0]]; if (ui.champAjout === c[0]) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', function(){ ui.champAjout = sel.value; });
+      form.appendChild(sel);
+      p2FormValeur(form, 'p2-ajout-val', ui.brouillon, function(v){
+        if (!ui.champAjout){ ui.msg = 'Choisissez le champ à ajouter.'; p2MajFiche(); return; }
+        p2ActionFiche('ajouter', ui.champAjout, v);
+      });
+      bloc.appendChild(form);
+    } else {
+      var aj = p2Bouton('+ Ajouter une info', 'lien', function(){ ui.edition = '__ajout'; ui.confirme = null; ui.brouillon = ''; ui.champAjout = ''; ui.msg = ''; p2MajFiche(); p2Focus('p2-ajout-champ'); });
+      aj.style.marginTop = '8px';
+      bloc.appendChild(aj);
+    }
+    if (rejetees.length){
+      var rep = p2El('details', 'p2-repli');
+      rep.appendChild(p2El('summary', '', 'Infos rejetées (' + rejetees.length + ')'));
+      rejetees.forEach(function(f){ rep.appendChild(p2LigneFiche(f, false)); });
+      bloc.appendChild(rep);
+    }
     return bloc;
+  }
+
+  // -- Onglet « Audit technique » (LABO 1.34) : lu a l'ouverture de l'onglet, une fois par site --
+  function p2ChargerAudit(force, onDone){
+    var siteId = p2Site.id;
+    if (!force && p2Audit && p2Audit.siteId === siteId && (p2Audit.data || p2Audit.erreur)){ if (onDone) onDone(); return; }
+    if (!p2Audit || p2Audit.siteId !== siteId) p2Audit = { siteId: siteId, data: null, erreur: '' };
+    postPlume2({ action:'voir_audit', site_id: siteId }, function(j){
+      if (!p2Site || p2Site.id !== siteId) return;
+      p2Audit = { siteId: siteId, data: j, erreur: '' };
+      if (p2Onglet === 'audit') p2RenderFiche();
+      if (onDone) onDone();
+    }, function(err){
+      if (!p2Site || p2Site.id !== siteId) return;
+      p2Audit = { siteId: siteId, data: (p2Audit && p2Audit.data) || null, erreur: err };
+      if (p2Onglet === 'audit') p2RenderFiche();
+      if (onDone) onDone();
+    });
+  }
+  function p2Ms(v){ return v == null ? '—' : v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + ' s' : Math.round(v) + ' ms'; }
+  function p2Cls(v){ return v == null ? '—' : Number(v).toFixed(2).replace('.', ','); }
+  function p2TableMetriques(lignes, m, prefixe){
+    var t = p2El('table', 'p2-metriques'), tr = p2El('tr', '');
+    ['', 'Mobile', 'Ordinateur'].forEach(function(h){ tr.appendChild(p2El('th', '', h)); });
+    t.appendChild(tr);
+    lignes.forEach(function(l){
+      var r = p2El('tr', '');
+      r.appendChild(p2El('td', '', l[0]));
+      ['mobile', 'ordinateur'].forEach(function(s){ r.appendChild(p2El('td', '', l[2](m[prefixe + l[1] + '_' + s]))); });
+      t.appendChild(r);
+    });
+    return t;
+  }
+  function p2BlocVitesse(ps){
+    var bloc = p2El('section', 'p2-carte');
+    bloc.appendChild(p2El('h2', 'p2-carte-titre', 'Vitesse (PageSpeed)'));
+    var m = (ps && ps.mesures) || {};
+    if (!Object.keys(m).length){ bloc.appendChild(p2El('p', 'p2-note', 'Vitesse pas encore mesurée. Elle le sera au prochain audit.')); return bloc; }
+    bloc.appendChild(p2El('span', 'p2-etiquette', 'Mesure de laboratoire'));
+    var sc = p2El('div', 'p2-scores');
+    [['Mobile', 'mobile'], ['Ordinateur', 'ordinateur']].forEach(function(x){
+      var v = m['labo_score_performance_' + x[1]];
+      var c = p2El('div', 'p2-score');
+      c.appendChild(p2El('span', '', x[0]));
+      c.appendChild(p2El('b', v == null ? '' : v >= 90 ? 'bon' : v >= 50 ? 'moyen' : 'faible', v == null ? '—' : String(Math.round(v))));
+      c.appendChild(p2El('small', '', v == null ? 'Non mesuré' : v >= 90 ? 'Rapide' : v >= 50 ? 'À améliorer' : 'Lent'));
+      sc.appendChild(c);
+    });
+    bloc.appendChild(sc);
+    bloc.appendChild(p2TableMetriques([
+      ['Affichage du contenu principal (LCP)', 'lcp_ms', p2Ms],
+      ['Stabilité de la mise en page (CLS)', 'cls', p2Cls],
+      ['Temps de blocage (TBT)', 'tbt_ms', p2Ms]
+    ], m, 'labo_'));
+    var terrain = Object.keys(m).some(function(k){ return k.indexOf('terrain_') === 0; });
+    bloc.appendChild(p2El('span', 'p2-etiquette terrain', 'Données réelles des visiteurs'));
+    if (terrain){
+      bloc.appendChild(p2TableMetriques([
+        ['Réactivité (INP)', 'inp_ms', p2Ms], ['Affichage (LCP)', 'lcp_ms', p2Ms], ['Stabilité (CLS)', 'cls', p2Cls]
+      ], m, 'terrain_'));
+    } else {
+      bloc.appendChild(p2El('p', 'p2-note', 'Pas de données réelles des visiteurs pour ce site : Google n’en publie qu’au-delà d’un certain trafic. Seule la mesure de laboratoire est disponible.'));
+    }
+    if (ps.jour) bloc.appendChild(p2El('p', 'p2-note', 'Mesuré le ' + p2Date(ps.jour + 'T12:00:00') + '.'));
+    return bloc;
+  }
+  function p2ListeAnomalies(parent, groupes, domaine){
+    P2_GRAVITES.forEach(function(g){
+      var grp = groupes && groupes[g[0]];
+      if (!grp || !grp.nombre) return;
+      var t = p2El('h3', 'p2-gravite-titre');
+      var pt = p2El('i', 'p2-grav ' + g[0]); pt.setAttribute('aria-hidden', 'true'); t.appendChild(pt);
+      t.appendChild(p2El('span', '', g[1] + ' · ' + grp.nombre));
+      parent.appendChild(t);
+      (grp.codes || []).forEach(function(c){
+        var d = p2El('details', 'p2-anom'), s = p2El('summary', '');
+        s.appendChild(p2El('span', 'p2-anom-lib', c.libelle || c.code));
+        // Le total vient du worker (c.nombre) : la liste depliee peut etre limitee.
+        var parPage = (c.anomalies || []).some(function(a){ return a.url; }), nb = Number(c.nombre || 0);
+        s.appendChild(p2El('span', 'p2-anom-nb', parPage ? nb + ' page' + (nb > 1 ? 's' : '') : 'tout le site'));
+        d.appendChild(s);
+        var ul = p2El('ul', '');
+        (c.anomalies || []).forEach(function(a){
+          var li = p2El('li', ''), href = p2LienSur(a.url);
+          if (href){ var lk = p2El('a', '', p2UrlCourte(a.url, domaine)); lk.href = href; lk.target = '_blank'; lk.rel = 'noopener noreferrer'; li.appendChild(lk); }
+          else li.appendChild(p2El('span', 'p2-url', 'Tout le site'));
+          li.appendChild(p2El('small', '', 'Vu pour la première fois le ' + p2Date(a.premiere_vue)));
+          ul.appendChild(li);
+        });
+        if (c.nombre > (c.anomalies || []).length) ul.appendChild(p2El('li', '', 'Et ' + (c.nombre - c.anomalies.length) + ' autres.'));
+        d.appendChild(ul);
+        parent.appendChild(d);
+      });
+    });
+  }
+  function p2RenderAudit(zone){
+    if (!p2Audit || p2Audit.siteId !== p2Site.id || (!p2Audit.data && !p2Audit.erreur)){
+      zone.appendChild(p2El('p', 'p2-vide', 'Chargement…'));
+      p2ChargerAudit(false);
+      return;
+    }
+    var a = p2Audit.data;
+    if (!a){ zone.appendChild(p2El('p', 'p2-vide', p2Audit.erreur)); return; }
+    if (p2Audit.erreur) zone.appendChild(p2El('p', 'p2-msg', p2Audit.erreur));
+    var domaine = (a.site && a.site.domaine) || p2Site.domaine;
+    var total = function(x){ var n = 0; P2_GRAVITES.forEach(function(g){ n += Number((x && x[g[0]] && x[g[0]].nombre) || 0); }); return n; };
+    var nOuv = total(a.ouvertes), nCor = total(a.corrigees);
+    var pills = p2El('div', 'p2-gravites'); pills.setAttribute('role', 'list');
+    P2_GRAVITES.forEach(function(g){
+      var n = Number((a.ouvertes && a.ouvertes[g[0]] && a.ouvertes[g[0]].nombre) || 0);
+      var p = p2El('div', 'p2-grav ' + g[0] + (n ? '' : ' zero')); p.setAttribute('role', 'listitem');
+      p.setAttribute('aria-label', g[1] + ' : ' + n + ' anomalie' + (n > 1 ? 's' : '') + ' ouverte' + (n > 1 ? 's' : ''));
+      p.appendChild(p2El('b', '', p2Nombre(n))); p.appendChild(p2El('span', '', g[1]));
+      pills.appendChild(p);
+    });
+    zone.appendChild(pills);
+    zone.appendChild(p2El('p', 'p2-audit-date', a.dernier_audit
+      ? 'Dernier audit le ' + p2Date(a.dernier_audit.fin || a.dernier_audit.created_at) + ' · ' + nOuv + ' anomalie' + (nOuv > 1 ? 's' : '') + ' ouverte' + (nOuv > 1 ? 's' : '')
+      : 'Aucun audit terminé pour ce site.'));
+    var grille = p2El('div', 'p2-grille p2-audit'), gauche = p2El('div', 'p2-col'), droite = p2El('div', 'p2-col');
+    var carte = p2El('section', 'p2-carte');
+    carte.appendChild(p2El('h2', 'p2-carte-titre', 'Anomalies ouvertes'));
+    if (!a.dernier_audit && !nOuv && !nCor){
+      var box = p2El('div', 'p2-encadre');
+      box.appendChild(p2Svg('graphique', 28, 1.5));
+      box.appendChild(p2El('b', '', 'Pas encore d’audit.'));
+      box.appendChild(p2El('p', '', 'Il sera fait au prochain SEO du mois.'));
+      carte.appendChild(box);
+    } else if (!nOuv){
+      carte.appendChild(p2El('p', 'p2-note', 'Aucune anomalie ouverte.'));
+    } else {
+      p2ListeAnomalies(carte, a.ouvertes, domaine);
+    }
+    if (nCor){
+      var rep = p2El('details', 'p2-repli');
+      rep.appendChild(p2El('summary', '', 'Corrigées (' + nCor + ')'));
+      p2ListeAnomalies(rep, a.corrigees, domaine);
+      carte.appendChild(rep);
+    }
+    gauche.appendChild(carte);
+    droite.appendChild(p2BlocVitesse(a.pagespeed));
+    grille.appendChild(gauche); grille.appendChild(droite);
+    zone.appendChild(grille);
   }
 
   // -- Ouverture / fermeture / actualisation --
