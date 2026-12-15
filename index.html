@@ -9850,8 +9850,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.35';
-  var BUILD = 134;
+  var APPV_LABO = '1.36';
+  var BUILD = 135;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -29119,7 +29119,6 @@ function ikxRepartir(centimes, poids) {
   var plume2Body = document.getElementById('plume2-body');
   // Direction artistique du 14/12/2026 (maquette validee par Matheo) : en-tete, 4 chiffres cles,
   // groupes « A brancher » / « Suivis », fiche en 2 colonnes, cycle en 3 phases. Aucun emoji.
-  var P2_AGENTS_BRANCHES = false; // passe a true le jour ou les agents font un vrai travail
   var P2_TYPE = { netlify_statique:'Netlify', shopify:'Shopify', manuel:'Manuel', depot_git:'Dépôt Git', wordpress:'WordPress' };
   var P2_PHASES = [
     { t:'1 · Collecte', m:['mesure', 'audit', 'mots_cles', 'concurrence'] },
@@ -29274,7 +29273,7 @@ function ikxRepartir(centimes, poids) {
     var runId = p2Run.id, siteId = p2Site.id;
     postPlume2({ action:'voir_run', run_id: runId }, function(j){
       if (!p2Site || p2Site.id !== siteId || !p2Run || p2Run.id !== runId) return;
-      p2Run = { id: j.run.id, statut: j.run.statut, etapes: j.etapes || [] };
+      p2Run = { id: j.run.id, statut: j.run.statut, etapes: j.etapes || [], type: j.run.type, declenche_par: j.run.declenche_par, essai: j.run.essai };
       p2MajDernierRun(siteId, j.run);
       p2RenderSuivi();
       p2Planifier();
@@ -29398,13 +29397,13 @@ function ikxRepartir(centimes, poids) {
     p2ChargerSite();
     // Une seule lecture du dernier cycle (pour afficher ses etapes) ; l'interrogation toutes
     // les 3 s ne reprend que s'il est encore en cours (p2Planifier).
-    if (s.dernier_run){ p2Run = { id: s.dernier_run.id, statut: s.dernier_run.statut, etapes: [] }; p2LireRun(); }
+    if (s.dernier_run){ p2Run = { id: s.dernier_run.id, statut: s.dernier_run.statut, etapes: [], type: s.dernier_run.type, declenche_par: s.dernier_run.declenche_par }; p2LireRun(); }
   }
   function p2LireRun(){
     var runId = p2Run.id, siteId = p2Site.id;
     postPlume2({ action:'voir_run', run_id: runId }, function(j){
       if (!p2Site || p2Site.id !== siteId || !p2Run || p2Run.id !== runId) return;
-      p2Run = { id: j.run.id, statut: j.run.statut, etapes: j.etapes || [] };
+      p2Run = { id: j.run.id, statut: j.run.statut, etapes: j.etapes || [], type: j.run.type, declenche_par: j.run.declenche_par, essai: j.run.essai };
       p2MajDernierRun(siteId, j.run);
       p2RenderSuivi();
       p2Planifier();
@@ -29502,7 +29501,7 @@ function ikxRepartir(centimes, poids) {
       postPlume2({ action:'lancer_mois', site_id: siteId, cle_idempotence: plume2Uuid() }, function(j){
         p2Lancement = false; lib.textContent = 'Lancer le SEO du mois';
         if (!p2Site || p2Site.id !== siteId) return;
-        p2Run = { id: j.run.id, statut: j.run.statut, etapes: [] };
+        p2Run = { id: j.run.id, statut: j.run.statut, etapes: [], type: j.run.type, declenche_par: j.run.declenche_par };
         p2MajDernierRun(siteId, j.run);
         p2RenderSuivi();
         p2ArreterSuivi(); p2Interroger();
@@ -29523,16 +29522,35 @@ function ikxRepartir(centimes, poids) {
     var s = Math.max(0, (fin - new Date(e.debut)) / 1000);
     return s < 10 ? s.toFixed(1).replace('.', ',') + ' s' : Math.round(s) + ' s';
   }
+  // Libelle du dernier cycle (1.36) : dit la verite — vrai cycle ou essai, et combien d'etapes ont
+  // vraiment tourne ou ont ete sautees (derniere tentative de chaque module, lue par voir_run).
+  function p2LibelleCycle(r){
+    if (!r) return 'Aucun cycle lancé pour ce site';
+    if (p2RunActif()) return 'Cycle en cours';
+    var essai = r.essai === true || /^test-/.test(r.declenche_par || '');
+    var quoi = r.type === 'mesure' ? 'Dernière exécution (mesure quotidienne)' : r.type === 'audit' ? 'Dernière exécution (audit seul)' : 'Dernier cycle';
+    var t = quoi + ' : ' + (P2_RUN[r.statut] || r.statut).toLowerCase();
+    if (essai) t += ' · essai (' + (r.declenche_par || 'test') + ')';
+    else if (quoi === 'Dernier cycle' && r.type) t += ' · vrai cycle';
+    var der = {};
+    ((r.etapes) || []).forEach(function(e){ var x = der[e.module]; if (!x || (e.tentative || 1) >= (x.tentative || 1)) der[e.module] = e; });
+    var n = { termine:0, saute:0, echec:0 };
+    Object.keys(der).forEach(function(m){ if (n[der[m].statut] !== undefined) n[der[m].statut]++; });
+    if (n.termine + n.saute + n.echec){
+      var parts = [n.termine + (n.termine > 1 ? ' étapes faites' : ' étape faite')];
+      if (n.saute) parts.push(n.saute + (n.saute > 1 ? ' sautées' : ' sautée') + ' (pas encore construites)');
+      if (n.echec) parts.push(n.echec + ' en échec');
+      t += ' · ' + parts.join(', ');
+    }
+    return t;
+  }
   function p2RenderSuivi(){
     var suivi = document.getElementById('p2-suivi');
     var btn = document.getElementById('p2-lancer');
     var etat = document.getElementById('p2-cycle-etat');
     if (btn && !p2Lancement) btn.disabled = p2RunActif();
     if (etat){
-      var r = p2Run || (p2Site && p2Site.dernier_run);
-      var t = !r ? 'Aucun cycle lancé pour ce site' : (p2RunActif() ? 'Cycle en cours' : 'Dernier cycle : ' + (P2_RUN[r.statut] || r.statut).toLowerCase());
-      if (!P2_AGENTS_BRANCHES) t += ' · cycle de test, agents pas encore branchés';
-      etat.textContent = t + '.';
+      etat.textContent = p2LibelleCycle(p2Run || (p2Site && p2Site.dernier_run)) + '.';
     }
     if (!suivi) return;
     suivi.innerHTML = '';
