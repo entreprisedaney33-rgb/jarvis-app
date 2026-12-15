@@ -5167,6 +5167,16 @@
   .p2-meta-desc{font-size:13.5px; line-height:1.5; color:var(--p2-texte2); margin:8px 0 0; overflow-wrap:anywhere}
   .p2-meta-compte{font-size:11.5px; color:var(--p2-libelle); margin:3px 0 0}
   @media (min-width: 640px){ .p2-compare{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px} }
+  /* -- Rédaction élargie et pages à ne pas traiter (LABO 1.38, 15/12/2026) -- */
+  #p2-pages-exclues [hidden]{display:none !important}
+  .p2-exclue{margin-top:12px; padding-top:10px; border-top:1px solid var(--p2-bord); min-width:0}
+  .p2-exclue .p2-texte{margin-top:6px}
+  .p2-enr{margin-top:8px; min-width:0}
+  .p2-enr-inter{font-size:15px; font-weight:700; line-height:1.35; color:var(--p2-texte); margin:12px 0 0; overflow-wrap:anywhere}
+  .p2-enr-para{font-size:14px; line-height:1.55; color:var(--p2-texte2); margin:8px 0 0; overflow-wrap:anywhere}
+  .p2-form textarea.p2-enr-champ{min-height:220px; line-height:1.5}
+  .p2-a-la-main{margin-top:8px; min-width:0}
+  .p2-a-la-main .p2-refs li{overflow-wrap:anywhere}
   @media (max-width: 380px){ .p2-chiffres{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width: 460px){ .p2-gravites{gap:5px} .p2-grav{padding:10px 1px 9px} .p2-grav span{font-size:10.5px; letter-spacing:-.01em} }
   @media (max-width: 360px){ .p2-grav span{font-size:9.5px} .p2-grav b{font-size:19px} }
@@ -9868,8 +9878,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.37';
-  var BUILD = 136;
+  var APPV_LABO = '1.38';
+  var BUILD = 137;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -29498,6 +29508,7 @@ function ikxRepartir(centimes, poids) {
     gauche.appendChild(p2BlocLancer());
     gauche.appendChild(p2BlocMesures());
     gauche.appendChild(p2BlocFiche());
+    var exclues = p2BlocPagesExclues(); if (exclues) gauche.appendChild(exclues);
     droite.appendChild(p2BlocBrancher());
     droite.appendChild(p2BlocReglages());
     grille.appendChild(gauche); grille.appendChild(droite);
@@ -29884,6 +29895,86 @@ function ikxRepartir(centimes, poids) {
     if (deduit) act.appendChild(p2Bouton('Rejeter', '', function(){ ui.confirme = f.cle; ui.edition = null; ui.msg = ''; p2MajFiche(); }));
     l.appendChild(act);
     return l;
+  }
+  // -- Pages à ne pas traiter (LABO 1.38, 15/12/2026) : liste de la fiche du site, une raison par
+  // page ; PLUME n'y propose ni anomalie, ni mot-clé, ni action, ni texte. Retirer une page la
+  // désactive (qui, quand), jamais de suppression. Les pages en noindex sont écartées d'office.
+  // Absente si le moteur ne renvoie pas encore la liste (ancien moteur : rien ne change).
+  var p2PagesMsg = '';
+  function p2EnvoyerPage(bloc, payload){
+    var bts = bloc.querySelectorAll('button');
+    Array.prototype.forEach.call(bts, function(b){ b.disabled = true; });
+    payload.action = 'pages_exclues'; payload.site_id = p2Site.id;
+    postPlume2(payload, function(){ p2PagesMsg = ''; p2ChargerSite(); }, function(err){
+      p2PagesMsg = err;
+      Array.prototype.forEach.call(bts, function(b){ b.disabled = false; });
+      var m = bloc.querySelector('.p2-pages-msg'); if (m){ m.textContent = err; m.hidden = false; }
+    });
+  }
+  function p2BlocPagesExclues(){
+    var d = p2Detail || {};
+    if (!Array.isArray(d.pages_a_ne_pas_traiter)) return null;
+    var domaine = p2Site.domaine;
+    var bloc = p2El('section', 'p2-carte'); bloc.id = 'p2-pages-exclues';
+    bloc.appendChild(p2El('h2', 'p2-carte-titre', 'Pages à ne pas traiter'));
+    bloc.appendChild(p2El('p', 'p2-note', 'PLUME ne propose rien sur ces pages : ni anomalie, ni mot-clé, ni action, ni texte.'));
+    var actives = d.pages_a_ne_pas_traiter.filter(function(p){ return p.actif; });
+    var retirees = d.pages_a_ne_pas_traiter.filter(function(p){ return !p.actif; });
+    if (!actives.length) bloc.appendChild(p2El('p', 'p2-note', 'Aucune page dans la liste.'));
+    actives.forEach(function(p){
+      var l = p2El('div', 'p2-exclue');
+      l.appendChild(p2LienPage(p.url, domaine));
+      l.appendChild(p2El('p', 'p2-texte', p.motif));
+      l.appendChild(p2El('p', 'p2-decision-par', 'Ajoutée par ' + (p.ajoute_par || '—') + ' le ' + p2DateHeure(p.created_at)));
+      var a = p2El('div', 'p2-actions');
+      a.appendChild(p2Bouton('Retirer de la liste', '', function(){ p2EnvoyerPage(bloc, { action_page:'retirer', url:p.url }); }));
+      l.appendChild(a); bloc.appendChild(l);
+    });
+    // Seulement les pages du site : l'exploration peut suivre une redirection hors du domaine
+    // (page de connexion client Shopify, adresse longue avec paramètres de session).
+    var hote = String(domaine || '').replace(/^www\./, '').toLowerCase();
+    var auto = (d.pages_retirees_google || []).filter(function(p){
+      try { return new URL(p.url).hostname.replace(/^www\./, '').toLowerCase() === hote; } catch (e){ return false; }
+    });
+    if (auto.length){
+      var ra = p2El('details', 'p2-repli');
+      ra.appendChild(p2El('summary', '', 'Retirées de Google, écartées d’office (' + auto.length + ')'));
+      var ula = p2El('ul', 'p2-refs');
+      auto.forEach(function(p){ var li = p2El('li', ''); li.appendChild(p2LienPage(p.url, domaine)); ula.appendChild(li); });
+      ra.appendChild(ula); bloc.appendChild(ra);
+    }
+    if (retirees.length){
+      var rr = p2El('details', 'p2-repli');
+      rr.appendChild(p2El('summary', '', 'Retirées de la liste (' + retirees.length + ')'));
+      var ulr = p2El('ul', 'p2-refs');
+      retirees.forEach(function(p){
+        var li = p2El('li', ''); li.appendChild(p2LienPage(p.url, domaine));
+        li.appendChild(document.createTextNode(' · retirée par ' + (p.retire_par || '—') + ' le ' + p2DateHeure(p.retire_le)));
+        ulr.appendChild(li);
+      });
+      rr.appendChild(ulr); bloc.appendChild(rr);
+    }
+    var form = p2El('div', 'p2-form');
+    var lu = p2El('label', '', 'Adresse de la page (par exemple /pages/roue)'); lu.setAttribute('for', 'p2-exclue-url'); form.appendChild(lu);
+    var iu = p2El('input', ''); iu.type = 'text'; iu.id = 'p2-exclue-url'; iu.maxLength = 500; iu.placeholder = '/pages/…'; iu.autocomplete = 'off';
+    form.appendChild(iu);
+    var lm = p2El('label', '', 'Pourquoi (court, obligatoire)'); lm.setAttribute('for', 'p2-exclue-motif'); form.appendChild(lm);
+    var tm = p2El('textarea', 'p2-motif'); tm.id = 'p2-exclue-motif'; tm.maxLength = 300;
+    var cm = p2El('div', 'p2-form-compte', '0 / 300');
+    tm.addEventListener('input', function(){ cm.textContent = tm.value.length + ' / 300'; });
+    form.appendChild(tm); form.appendChild(cm);
+    var af = p2El('div', 'p2-actions');
+    af.appendChild(p2Bouton('Ajouter à la liste', 'or', function(){
+      var u = iu.value.trim(), m = tm.value.trim();
+      if (!u){ cm.textContent = 'Indiquez l’adresse de la page.'; iu.focus(); return; }
+      if (m.length < 3){ cm.textContent = 'Écrivez un motif court (3 caractères au moins).'; tm.focus(); return; }
+      p2EnvoyerPage(bloc, { action_page:'ajouter', url:u, motif:m });
+    }));
+    form.appendChild(af);
+    bloc.appendChild(form);
+    var msg = p2El('p', 'p2-msg p2-pages-msg', p2PagesMsg); msg.hidden = !p2PagesMsg;
+    bloc.appendChild(msg);
+    return bloc;
   }
   function p2BlocFiche(){
     if (!p2FicheUi) p2FicheUi = p2FicheUiNeuve();
@@ -30505,20 +30596,143 @@ function ikxRepartir(centimes, poids) {
     bloc.appendChild(act); bloc.appendChild(modif); bloc.appendChild(motif.form); bloc.appendChild(msg);
     return bloc;
   }
+  // -- Rédaction élargie (LABO 1.38, 15/12/2026) : titre principal (H1) d'une action « corriger le
+  // titre principal », bloc de texte à ajouter d'une action « Enrichir une page ». Même principe que
+  // titre / description : proposition seulement, Accepter / Modifier / Rejeter, rien n'est publié.
+  // Une page refusée deux fois par les contrôles de PLUME est listée « à rédiger à la main ».
+  var P2_GENRE = { titre_description:'Titre et description proposés', h1:'Titre principal (H1) proposé', enrichissement:'Texte à ajouter à la page' };
+  var P2_GENRE_BOUTON = { titre_description:'Proposer titre et description', h1:'Proposer un titre principal', enrichissement:'Proposer un texte à ajouter' };
+  function p2GenreAction(a){
+    if (a.type === 'optimiser_meta') return 'titre_description';
+    if (a.type === 'enrichir_page') return 'enrichissement';
+    if (a.type !== 'corriger_technique') return null;
+    if (/\bh1\b|titres? principa/i.test(a.titre || '')) return 'h1';
+    return (a.anomalies_citees || []).some(function(x){ return x.code === 'h1_absent' || x.code === 'h1_multiple'; }) ? 'h1' : null;
+  }
+  // Texte brut d'un enrichissement (intertitres et paragraphes séparés par une ligne vide).
+  function p2TexteBlocs(blocs){ return (blocs || []).map(function(b){ return b.texte; }).join('\n\n'); }
+  function p2CopierTexte(texte, bouton){
+    var lib = bouton.textContent;
+    var fini = function(ok){ bouton.textContent = ok ? 'Texte copié' : 'Copie impossible : sélectionnez le texte'; setTimeout(function(){ bouton.textContent = lib; }, 2500); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(texte).then(function(){ fini(true); }, function(){ fini(false); });
+      return;
+    }
+    try {
+      var ta = document.createElement('textarea'); ta.value = texte; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy'); document.body.removeChild(ta); fini(ok);
+    } catch (e){ fini(false); }
+  }
+  function p2AfficherBlocs(col, blocs){
+    (blocs || []).forEach(function(b){ col.appendChild(p2El('p', b.type === 'intertitre' ? 'p2-enr-inter' : 'p2-enr-para', b.texte)); });
+  }
+  function p2CarteContenu(p, domaine){
+    var bloc = p2El('div', 'p2-prop');
+    var haut = p2El('div', 'p2-prop-haut');
+    haut.appendChild(p2LienPage(p.url, domaine));
+    haut.appendChild(p2El('span', 'p2-pill ' + (p.statut === 'proposee' ? 'or' : p.statut === 'rejetee' ? '' : 'ok'), P2_STATUT_PROP[p.statut] || p.statut));
+    bloc.appendChild(haut);
+    var pr = p.propose || {}, ac = p.actuel || {}, fin = p.final || {};
+    var finale = p.statut === 'acceptee' || p.statut === 'modifiee';
+    var texteCopie = '';
+    if (p.genre === 'h1'){
+      var cmp = p2El('div', 'p2-compare');
+      var c1 = p2El('div', 'p2-compare-col'); c1.appendChild(p2El('span', 'p2-sous-titre', 'Actuel'));
+      var h1s = (ac.h1 || []).filter(function(x){ return x; });
+      if (!h1s.length) c1.appendChild(p2El('p', 'p2-meta-titre', '(aucun titre principal)'));
+      h1s.forEach(function(x){ c1.appendChild(p2El('p', 'p2-meta-titre', x)); });
+      if (h1s.length > 1) c1.appendChild(p2El('p', 'p2-meta-compte', h1s.length + ' titres principaux sur la page'));
+      var c2 = p2El('div', 'p2-compare-col'); c2.appendChild(p2El('span', 'p2-sous-titre', finale ? 'Retenu' : 'Proposé'));
+      texteCopie = String((finale ? fin.h1 : pr.h1) || '');
+      c2.appendChild(p2El('p', 'p2-meta-titre', texteCopie));
+      c2.appendChild(p2El('p', 'p2-meta-compte', 'Titre principal : ' + p2Longueur(texteCopie) + ' / 70'));
+      cmp.appendChild(c1); cmp.appendChild(c2); bloc.appendChild(cmp);
+    } else {
+      if (pr.emplacement) bloc.appendChild(p2El('p', 'p2-note', 'Où l’ajouter : ' + pr.emplacement));
+      var col = p2El('div', 'p2-enr');
+      if (finale && typeof fin.texte === 'string' && p.statut === 'modifiee'){
+        texteCopie = fin.texte;
+        fin.texte.split(/\n+/).forEach(function(par){ if (par.trim()) col.appendChild(p2El('p', 'p2-enr-para', par)); });
+      } else {
+        texteCopie = p2TexteBlocs(pr.blocs);
+        p2AfficherBlocs(col, pr.blocs);
+      }
+      bloc.appendChild(col);
+      bloc.appendChild(p2El('p', 'p2-meta-compte', (pr.mots || 0) + ' mots proposés' + (ac.mots ? ' · la page en compte ' + ac.mots + ' aujourd’hui' : '')));
+    }
+    var req = p.requetes_visees || [];
+    if (req.length) bloc.appendChild(p2El('p', 'p2-note', 'Recherches visées : ' + req.join(' · ')));
+    if (p.justification) bloc.appendChild(p2El('p', 'p2-texte', p.justification));
+    (p.notes || []).forEach(function(n){ bloc.appendChild(p2El('p', 'p2-note', n)); });
+    if (p.decide_par && p.decide_le) bloc.appendChild(p2El('p', 'p2-decision-par', (P2_STATUT_PROP[p.statut] || p.statut) + ' par ' + p.decide_par + ' le ' + p2DateHeure(p.decide_le) + (p.motif_rejet ? ' : « ' + p.motif_rejet + ' »' : '')));
+    var copie = p2El('div', 'p2-actions');
+    var bCopie = p2Bouton('Copier le texte', '', function(){ p2CopierTexte(texteCopie, bCopie); });
+    copie.appendChild(bCopie);
+    if (p.statut !== 'proposee'){ if (p.statut !== 'rejetee') bloc.appendChild(copie); return bloc; }
+    var msg = p2El('p', 'p2-msg'); msg.hidden = true;
+    var motif = p2FormMotif('p2-motif-cont-' + p.id, 'Motif du rejet (court, obligatoire)', function(v){
+      p2EnvoyerDecision(bloc, { action:'decider_contenu', contenu_id:p.id, decision:'rejeter', motif:v }, msg);
+    });
+    var modif = p2El('div', 'p2-form'); modif.hidden = true;
+    var champ, compte, max = p.genre === 'h1' ? 70 : 6000;
+    if (p.genre === 'h1'){
+      var lh = p2El('label', '', 'Titre principal (70 caractères au plus)'); lh.setAttribute('for', 'p2-h1-' + p.id); modif.appendChild(lh);
+      champ = p2El('input', ''); champ.type = 'text'; champ.id = 'p2-h1-' + p.id; champ.maxLength = 70; champ.value = String(pr.h1 || '').slice(0, 70);
+    } else {
+      var le = p2El('label', '', 'Texte à ajouter (paragraphes séparés par une ligne vide)'); le.setAttribute('for', 'p2-enr-' + p.id); modif.appendChild(le);
+      champ = p2El('textarea', 'p2-motif p2-enr-champ'); champ.id = 'p2-enr-' + p.id; champ.maxLength = 6000; champ.value = texteCopie;
+    }
+    compte = p2El('div', 'p2-form-compte', p2Longueur(champ.value) + ' / ' + max);
+    champ.addEventListener('input', function(){ compte.textContent = p2Longueur(champ.value) + ' / ' + max; });
+    modif.appendChild(champ); modif.appendChild(compte);
+    var am = p2El('div', 'p2-actions');
+    am.appendChild(p2Bouton('Enregistrer ma version', 'or', function(){
+      var v = champ.value.trim();
+      if (!v){ compte.textContent = 'Le texte est obligatoire.'; return; }
+      if (p2Longueur(v) > max){ compte.textContent = 'Trop long : ' + max + ' caractères au plus.'; return; }
+      var pl = { action:'decider_contenu', contenu_id:p.id, decision:'modifier' };
+      if (p.genre === 'h1') pl.h1 = v; else pl.texte = v;
+      p2EnvoyerDecision(bloc, pl, msg);
+    }));
+    am.appendChild(p2Bouton('Annuler', '', function(){ modif.hidden = true; }));
+    modif.appendChild(am);
+    var act = p2El('div', 'p2-actions');
+    act.appendChild(p2Bouton('Accepter', 'or', function(){ p2EnvoyerDecision(bloc, { action:'decider_contenu', contenu_id:p.id, decision:'accepter' }, msg); }));
+    act.appendChild(p2Bouton('Modifier', '', function(){ motif.form.hidden = true; modif.hidden = false; champ.focus(); }));
+    act.appendChild(p2Bouton('Rejeter', '', function(){ modif.hidden = true; motif.form.hidden = false; motif.champ.focus(); }));
+    act.appendChild(bCopie);
+    bloc.appendChild(act); bloc.appendChild(modif); bloc.appendChild(motif.form); bloc.appendChild(msg);
+    return bloc;
+  }
   function p2BlocRedaction(c, a, domaine){
-    var props = a.propositions || [], r = a.redaction;
-    var redigeable = a.type === 'optimiser_meta' && a.statut === 'validee';
-    if (!redigeable && !props.length) return;
-    c.appendChild(p2El('span', 'p2-sous-titre', 'Titre et description proposés'));
+    var genre = p2GenreAction(a), r = a.redaction;
+    var props = a.propositions || [], contenus = a.contenus || [];
+    var redigeable = !!genre && a.statut === 'validee';
+    if (!redigeable && !props.length && !contenus.length) return;
+    c.appendChild(p2El('span', 'p2-sous-titre', P2_GENRE[genre] || P2_GENRE.titre_description));
     c.appendChild(p2El('p', 'p2-avert', 'Rien n’est envoyé sur le site : les textes acceptés restent ici, à reporter sur le site à la main.'));
     var enCours = r && r.statut === 'en_cours';
     if (enCours) c.appendChild(p2El('p', 'p2-note', 'Rédaction en cours depuis ' + p2DateHeure(r.debut) + '… la page se met à jour toute seule.'));
     else if (r && (r.statut === 'echec' || r.statut === 'saute')) c.appendChild(p2El('p', 'p2-msg', 'Dernière rédaction sans proposition' + (r.raison ? ' : ' + r.raison : '.')));
+    var aLaMain = (r && !enCours && r.a_rediger_a_la_main) || [];
+    if (aLaMain.length){
+      var m = p2El('div', 'p2-a-la-main');
+      m.appendChild(p2El('p', 'p2-avert', 'À rédiger à la main (' + aLaMain.length + ' page' + (aLaMain.length > 1 ? 's' : '') + ') : PLUME a été refusé deux fois par ses propres contrôles.'));
+      var ul = p2El('ul', 'p2-refs');
+      aLaMain.forEach(function(x){
+        var li = p2El('li', ''); li.appendChild(p2LienPage(x.url, domaine));
+        li.appendChild(p2El('span', 'p2-note', ' ' + (x.raisons || []).join(' ; '))); ul.appendChild(li);
+      });
+      m.appendChild(ul); c.appendChild(m);
+    }
     props.forEach(function(p){ c.appendChild(p2CarteProposition(p, domaine)); });
+    contenus.forEach(function(p){ c.appendChild(p2CarteContenu(p, domaine)); });
     if (redigeable && !enCours){
+      var deja = props.length + contenus.length;
       var msg = p2El('p', 'p2-msg'); msg.hidden = true;
       var act = p2El('div', 'p2-actions');
-      act.appendChild(p2Bouton(props.length ? 'Proposer de nouveaux textes' : 'Proposer titre et description', props.length ? '' : 'or', function(){
+      act.appendChild(p2Bouton(deja ? 'Proposer de nouveaux textes' : P2_GENRE_BOUTON[genre], deja ? '' : 'or', function(){
         p2EnvoyerDecision(c, { action:'lancer_redaction', action_id:a.id }, msg);
       }));
       c.appendChild(act); c.appendChild(msg);
