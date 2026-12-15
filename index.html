@@ -5149,6 +5149,24 @@
   .p2-refs{list-style:none; margin:0 0 6px; padding:0}
   .p2-refs li{font-size:13px; line-height:1.45; color:var(--p2-texte2); padding:6px 0 6px 12px; border-left:2px solid var(--p2-bord); margin-left:2px; overflow-wrap:anywhere}
   .p2-refs li b{color:var(--p2-texte); font-weight:700}
+  /* -- Décisions et rédaction titre/description (LABO 1.37, 15/12/2026) -- */
+  .p2-form input[type="text"]{
+    width:100%; box-sizing:border-box; min-height:44px; border-radius:12px; border:1px solid var(--p2-bord); background:var(--p2-interne); color:var(--p2-texte);
+    font-family:inherit; font-size:16px; padding:10px 12px;
+  }
+  .p2-form textarea.p2-motif{min-height:72px}
+  .p2-plan [hidden]{display:none !important}
+  .p2-plan-origine{font-size:12.5px; font-weight:600; color:var(--p2-libelle); margin:6px 0 0}
+  .p2-decision-par{font-size:12.5px; line-height:1.45; color:var(--p2-texte2); margin:8px 0 0; overflow-wrap:anywhere}
+  .p2-prop{margin-top:12px; padding-top:10px; border-top:1px solid var(--p2-bord); min-width:0}
+  .p2-prop-haut{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px}
+  .p2-compare{display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-top:4px}
+  .p2-compare-col{min-width:0}
+  .p2-compare-col .p2-sous-titre{margin-top:4px}
+  .p2-meta-titre{font-size:15px; font-weight:700; line-height:1.35; color:var(--p2-texte); margin:6px 0 0; overflow-wrap:anywhere}
+  .p2-meta-desc{font-size:13.5px; line-height:1.5; color:var(--p2-texte2); margin:8px 0 0; overflow-wrap:anywhere}
+  .p2-meta-compte{font-size:11.5px; color:var(--p2-libelle); margin:3px 0 0}
+  @media (min-width: 640px){ .p2-compare{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px} }
   @media (max-width: 380px){ .p2-chiffres{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width: 460px){ .p2-gravites{gap:5px} .p2-grav{padding:10px 1px 9px} .p2-grav span{font-size:10.5px; letter-spacing:-.01em} }
   @media (max-width: 360px){ .p2-grav span{font-size:9.5px} .p2-grav b{font-size:19px} }
@@ -9850,8 +9868,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.36';
-  var BUILD = 135;
+  var APPV_LABO = '1.37';
+  var BUILD = 136;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -29225,6 +29243,7 @@ function ikxRepartir(centimes, poids) {
   function p2ArreterSuivi(){
     if (p2Timer){ clearTimeout(p2Timer); p2Timer = null; }
     if (p2LectureTimer){ clearTimeout(p2LectureTimer); p2LectureTimer = null; }
+    if (p2PlanTimer){ clearTimeout(p2PlanTimer); p2PlanTimer = null; }
   }
   function p2Planifier(){
     if (p2Timer){ clearTimeout(p2Timer); p2Timer = null; }
@@ -30293,15 +30312,20 @@ function ikxRepartir(centimes, poids) {
       if (a.page_proposee){ lp = p2El('span', 'p2-lien-page', 'Page à créer : ' + p2UrlCourte(a.page_cible, domaine)); }
       c.appendChild(lp);
     }
+    if (a.plan_mois) c.appendChild(p2El('p', 'p2-plan-origine', 'Plan de ' + p2MoisLib(a.plan_mois)));
     var pills = p2El('div', 'p2-pastilles');
     var attente = a.statut === 'en_attente';
-    pills.appendChild(p2El('span', 'p2-pill ' + (attente ? 'attente' : 'ok'), attente ? 'En attente' : a.statut === 'proposee' ? 'Proposée' : a.statut));
+    pills.appendChild(p2El('span', 'p2-pill ' + (P2_STATUT_ACTION_CLS[a.statut] || ''), P2_STATUT_ACTION[a.statut] || a.statut));
     pills.appendChild(p2El('span', 'p2-pill' + (a.responsable === 'humain' ? ' humain' : ''), P2_RESPONSABLE[a.responsable] || a.responsable || '—'));
     if (a.risque) pills.appendChild(p2El('span', 'p2-pill', P2_RISQUE[a.risque] || a.risque));
     if (a.confiance) pills.appendChild(p2El('span', 'p2-pill', P2_CONF[a.confiance] || a.confiance));
     if (a.hypothese) pills.appendChild(p2El('span', 'p2-pill or', 'Hypothèse'));
     c.appendChild(pills);
     if (attente && a.raison_attente) c.appendChild(p2El('p', 'p2-attente-raison', p2Phrase(a.raison_attente)));
+    if (a.decide_par && a.decide_le && a.statut !== 'en_attente'){
+      c.appendChild(p2El('p', 'p2-decision-par', (P2_STATUT_ACTION[a.statut] || a.statut) + ' par ' + a.decide_par + ' le ' + p2DateHeure(a.decide_le) +
+        (a.statut === 'rejetee' && a.decision_motif ? ' : « ' + a.decision_motif + ' »' : '')));
+    }
     if (a.justification) c.appendChild(p2El('p', 'p2-texte', a.justification));
     var crit = a.criteres_evaluation || [];
     if (crit.length){
@@ -30332,7 +30356,185 @@ function ikxRepartir(centimes, poids) {
       rep.appendChild(refs);
       c.appendChild(rep);
     }
+    p2BlocRedaction(c, a, domaine);
+    p2BoutonsDecision(c, a);
+    p2Historique(c, a);
     return c;
+  }
+
+  // -- Décisions sur le plan et rédaction « titre et description » (LABO 1.37, 15/12/2026) --
+  // Valider / Rejeter (motif court obligatoire) / Remettre en attente, pour chaque action ; rien
+  // n'est supprimé, l'historique dit qui a décidé quoi et quand. Sur une action validée
+  // « Améliorer titre et description », PLUME propose un titre (60 caractères au plus) et une
+  // description (155) par page : texte actuel et proposition côte à côte, Accepter / Modifier /
+  // Rejeter. Rien n'est envoyé sur le site du client. Tout texte venu du worker passe par
+  // textContent (p2El). Le relais fixe lui-même qui décide (sa ligne d'accès).
+  var P2_STATUT_ACTION = {
+    proposee:'Proposée', validee:'Validée', rejetee:'Rejetée', en_attente:'En attente', en_redaction:'En rédaction',
+    en_controle:'En contrôle', a_valider:'À valider', publiee:'Publiée'
+  };
+  var P2_STATUT_ACTION_CLS = { proposee:'or', validee:'ok', en_attente:'attente', publiee:'ok' };
+  var P2_STATUT_PROP = { proposee:'À décider', acceptee:'Acceptée', modifiee:'Modifiée', rejetee:'Rejetée', remplacee:'Remplacée' };
+  var P2_DECISION = {
+    valider:'Validée', rejeter:'Rejetée', remettre_en_attente:'Remise en attente',
+    accepter:'Proposition acceptée', modifier:'Proposition modifiée'
+  };
+  var p2PlanTimer = null;
+  function p2Longueur(s){ return Array.from(String(s || '')).length; }
+  // Envoi d'une décision : boutons de la carte désactivés pendant l'envoi, plan relu ensuite.
+  function p2EnvoyerDecision(carte, payload, msg){
+    var bts = carte.querySelectorAll('button');
+    Array.prototype.forEach.call(bts, function(b){ b.disabled = true; });
+    msg.hidden = true;
+    payload.site_id = p2Site.id;
+    postPlume2(payload, function(){
+      p2ChargerOnglet('plan', 'voir_plan', true);
+    }, function(err){
+      Array.prototype.forEach.call(bts, function(b){ b.disabled = false; });
+      msg.textContent = err; msg.hidden = false;
+    });
+  }
+  // Petit formulaire de motif (rejet), replié tant qu'on n'a pas cliqué « Rejeter ».
+  function p2FormMotif(idChamp, libelle, onValider){
+    var form = p2El('div', 'p2-form'); form.hidden = true;
+    var lab = p2El('label', '', libelle); lab.setAttribute('for', idChamp); form.appendChild(lab);
+    var ta = p2El('textarea', 'p2-motif'); ta.id = idChamp; ta.maxLength = 300;
+    var compte = p2El('div', 'p2-form-compte', '0 / 300');
+    ta.addEventListener('input', function(){ compte.textContent = ta.value.length + ' / 300'; });
+    form.appendChild(ta); form.appendChild(compte);
+    var act = p2El('div', 'p2-actions');
+    act.appendChild(p2Bouton('Confirmer le rejet', 'or', function(){
+      var v = ta.value.trim();
+      if (v.length < 3){ compte.textContent = 'Écrivez un motif court (3 caractères au moins).'; ta.focus(); return; }
+      onValider(v);
+    }));
+    act.appendChild(p2Bouton('Annuler', '', function(){ form.hidden = true; }));
+    form.appendChild(act);
+    return { form: form, champ: ta };
+  }
+  function p2BoutonsDecision(c, a){
+    var s = a.statut, possibles = [];
+    if (['proposee', 'en_attente', 'rejetee'].indexOf(s) >= 0) possibles.push('valider');
+    if (['proposee', 'en_attente', 'validee'].indexOf(s) >= 0) possibles.push('rejeter');
+    if (['proposee', 'validee', 'rejetee'].indexOf(s) >= 0) possibles.push('remettre_en_attente');
+    if (!possibles.length) return;
+    var msg = p2El('p', 'p2-msg'); msg.hidden = true;
+    var motif = p2FormMotif('p2-motif-' + a.id, 'Motif du rejet (court, obligatoire)', function(v){
+      p2EnvoyerDecision(c, { action:'decider_action', action_id:a.id, decision:'rejeter', motif:v }, msg);
+    });
+    var act = p2El('div', 'p2-actions');
+    possibles.forEach(function(d){
+      if (d === 'valider') act.appendChild(p2Bouton('Valider', 'or', function(){ p2EnvoyerDecision(c, { action:'decider_action', action_id:a.id, decision:'valider' }, msg); }));
+      if (d === 'rejeter') act.appendChild(p2Bouton('Rejeter', '', function(){ motif.form.hidden = false; motif.champ.focus(); }));
+      if (d === 'remettre_en_attente') act.appendChild(p2Bouton('Remettre en attente', '', function(){ p2EnvoyerDecision(c, { action:'decider_action', action_id:a.id, decision:'remettre_en_attente' }, msg); }));
+    });
+    c.appendChild(act);
+    c.appendChild(motif.form);
+    c.appendChild(msg);
+  }
+  function p2Historique(c, a){
+    var h = a.decisions || [];
+    if (!h.length) return;
+    var rep = p2El('details', 'p2-repli');
+    rep.appendChild(p2El('summary', '', 'Historique des décisions (' + h.length + ')'));
+    var ul = p2El('ul', 'p2-refs');
+    h.slice().reverse().forEach(function(d){
+      var li = p2El('li', '');
+      li.appendChild(p2El('b', '', P2_DECISION[d.decision] || d.decision));
+      li.appendChild(document.createTextNode(' · ' + (d.decide_par || '—') + ' · ' + p2DateHeure(d.created_at) + (d.motif ? ' · « ' + d.motif + ' »' : '')));
+      ul.appendChild(li);
+    });
+    rep.appendChild(ul);
+    c.appendChild(rep);
+  }
+  function p2TexteMeta(lib, titre, desc){
+    var col = p2El('div', 'p2-compare-col');
+    col.appendChild(p2El('span', 'p2-sous-titre', lib));
+    var t = p2El('p', 'p2-meta-titre', titre || '(aucun titre)');
+    col.appendChild(t);
+    col.appendChild(p2El('p', 'p2-meta-compte', 'Titre : ' + p2Longueur(titre) + ' / 60'));
+    col.appendChild(p2El('p', 'p2-meta-desc', desc || '(aucune description)'));
+    col.appendChild(p2El('p', 'p2-meta-compte', 'Description : ' + p2Longueur(desc) + ' / 155'));
+    return col;
+  }
+  function p2CarteProposition(p, domaine){
+    var bloc = p2El('div', 'p2-prop');
+    var haut = p2El('div', 'p2-prop-haut');
+    haut.appendChild(p2LienPage(p.url, domaine));
+    haut.appendChild(p2El('span', 'p2-pill ' + (p.statut === 'proposee' ? 'or' : p.statut === 'rejetee' ? '' : 'ok'), P2_STATUT_PROP[p.statut] || p.statut));
+    bloc.appendChild(haut);
+    var cmp = p2El('div', 'p2-compare');
+    cmp.appendChild(p2TexteMeta('Actuel', p.titre_actuel, p.description_actuelle));
+    var finale = p.statut === 'acceptee' || p.statut === 'modifiee';
+    cmp.appendChild(p2TexteMeta(finale ? 'Retenu' : 'Proposé', finale ? p.titre_final : p.titre_propose, finale ? p.description_finale : p.description_proposee));
+    bloc.appendChild(cmp);
+    var req = p.requetes_visees || [];
+    if (req.length) bloc.appendChild(p2El('p', 'p2-note', 'Recherches visées : ' + req.join(' · ')));
+    if (p.justification) bloc.appendChild(p2El('p', 'p2-texte', p.justification));
+    if (p.decide_par && p.decide_le) bloc.appendChild(p2El('p', 'p2-decision-par', (P2_STATUT_PROP[p.statut] || p.statut) + ' par ' + p.decide_par + ' le ' + p2DateHeure(p.decide_le) + (p.motif_rejet ? ' : « ' + p.motif_rejet + ' »' : '')));
+    if (p.statut !== 'proposee') return bloc;
+    var msg = p2El('p', 'p2-msg'); msg.hidden = true;
+    var motif = p2FormMotif('p2-motif-prop-' + p.id, 'Motif du rejet (court, obligatoire)', function(v){
+      p2EnvoyerDecision(bloc, { action:'decider_proposition', proposition_id:p.id, decision:'rejeter', motif:v }, msg);
+    });
+    // Modifier : le texte proposé, corrigé à la main, dans les mêmes limites (60 / 155).
+    var modif = p2El('div', 'p2-form'); modif.hidden = true;
+    var lt = p2El('label', '', 'Titre (60 caractères au plus)'); lt.setAttribute('for', 'p2-titre-' + p.id); modif.appendChild(lt);
+    var it = p2El('input', ''); it.type = 'text'; it.id = 'p2-titre-' + p.id; it.maxLength = 60; it.value = String(p.titre_propose || '').slice(0, 60);
+    var ct = p2El('div', 'p2-form-compte', p2Longueur(it.value) + ' / 60');
+    it.addEventListener('input', function(){ ct.textContent = p2Longueur(it.value) + ' / 60'; });
+    modif.appendChild(it); modif.appendChild(ct);
+    var ld = p2El('label', '', 'Description (155 caractères au plus)'); ld.setAttribute('for', 'p2-desc-' + p.id); modif.appendChild(ld);
+    var td = p2El('textarea', 'p2-motif'); td.id = 'p2-desc-' + p.id; td.maxLength = 155; td.value = String(p.description_proposee || '').slice(0, 155);
+    var cd = p2El('div', 'p2-form-compte', p2Longueur(td.value) + ' / 155');
+    td.addEventListener('input', function(){ cd.textContent = p2Longueur(td.value) + ' / 155'; });
+    modif.appendChild(td); modif.appendChild(cd);
+    var am = p2El('div', 'p2-actions');
+    am.appendChild(p2Bouton('Enregistrer ma version', 'or', function(){
+      var ti = it.value.trim(), de = td.value.trim();
+      if (!ti || !de){ cd.textContent = 'Le titre et la description sont obligatoires.'; return; }
+      if (p2Longueur(ti) > 60 || p2Longueur(de) > 155){ cd.textContent = 'Trop long : 60 caractères pour le titre, 155 pour la description.'; return; }
+      p2EnvoyerDecision(bloc, { action:'decider_proposition', proposition_id:p.id, decision:'modifier', titre:ti, description:de }, msg);
+    }));
+    am.appendChild(p2Bouton('Annuler', '', function(){ modif.hidden = true; }));
+    modif.appendChild(am);
+    var act = p2El('div', 'p2-actions');
+    act.appendChild(p2Bouton('Accepter', 'or', function(){ p2EnvoyerDecision(bloc, { action:'decider_proposition', proposition_id:p.id, decision:'accepter' }, msg); }));
+    act.appendChild(p2Bouton('Modifier', '', function(){ motif.form.hidden = true; modif.hidden = false; it.focus(); }));
+    act.appendChild(p2Bouton('Rejeter', '', function(){ modif.hidden = true; motif.form.hidden = false; motif.champ.focus(); }));
+    bloc.appendChild(act); bloc.appendChild(modif); bloc.appendChild(motif.form); bloc.appendChild(msg);
+    return bloc;
+  }
+  function p2BlocRedaction(c, a, domaine){
+    var props = a.propositions || [], r = a.redaction;
+    var redigeable = a.type === 'optimiser_meta' && a.statut === 'validee';
+    if (!redigeable && !props.length) return;
+    c.appendChild(p2El('span', 'p2-sous-titre', 'Titre et description proposés'));
+    c.appendChild(p2El('p', 'p2-avert', 'Rien n’est envoyé sur le site : les textes acceptés restent ici, à reporter sur le site à la main.'));
+    var enCours = r && r.statut === 'en_cours';
+    if (enCours) c.appendChild(p2El('p', 'p2-note', 'Rédaction en cours depuis ' + p2DateHeure(r.debut) + '… la page se met à jour toute seule.'));
+    else if (r && (r.statut === 'echec' || r.statut === 'saute')) c.appendChild(p2El('p', 'p2-msg', 'Dernière rédaction sans proposition' + (r.raison ? ' : ' + r.raison : '.')));
+    props.forEach(function(p){ c.appendChild(p2CarteProposition(p, domaine)); });
+    if (redigeable && !enCours){
+      var msg = p2El('p', 'p2-msg'); msg.hidden = true;
+      var act = p2El('div', 'p2-actions');
+      act.appendChild(p2Bouton(props.length ? 'Proposer de nouveaux textes' : 'Proposer titre et description', props.length ? '' : 'or', function(){
+        p2EnvoyerDecision(c, { action:'lancer_redaction', action_id:a.id }, msg);
+      }));
+      c.appendChild(act); c.appendChild(msg);
+    }
+  }
+  // Une rédaction en cours : le plan est relu toutes les 8 s, tant que l'onglet est ouvert et la
+  // page visible (6 minutes au plus côté worker).
+  function p2SuivreRedaction(actions){
+    var enCours = actions.some(function(a){ return a.redaction && a.redaction.statut === 'en_cours'; });
+    if (!enCours || p2PlanTimer) return;
+    var siteId = p2Site.id;
+    p2PlanTimer = setTimeout(function(){
+      p2PlanTimer = null;
+      if (!p2Site || p2Site.id !== siteId || p2Onglet !== 'plan' || !plume2view.classList.contains('open') || document.visibilityState !== 'visible') return;
+      p2ChargerOnglet('plan', 'voir_plan', true);
+    }, 8000);
   }
   function p2RenderPlan(zone){
     if (!p2Plan || p2Plan.siteId !== p2Site.id || (!p2Plan.data && !p2Plan.erreur)){
@@ -30368,12 +30570,24 @@ function ikxRepartir(centimes, poids) {
     var bloc = p2El('section', 'p2-carte'); bloc.style.marginTop = '14px';
     var nAtt = actions.filter(function(a){ return a.statut === 'en_attente'; }).length;
     bloc.appendChild(p2El('h2', 'p2-carte-titre', 'Actions · ' + actions.length + (nAtt ? ' (dont ' + nAtt + ' en attente)' : '')));
-    bloc.appendChild(p2El('p', 'p2-avert', 'Lecture seule : l’approbation des actions arrivera dans une prochaine version.'));
+    bloc.appendChild(p2El('p', 'p2-avert', 'Validez, rejetez (avec un motif) ou remettez en attente chaque action. Rien n’est supprimé ni envoyé sur le site.'));
     if (!actions.length) bloc.appendChild(p2El('p', 'p2-note', 'Aucune action retenue dans ce plan.'));
     var liste = p2El('div', 'p2-actions-liste');
     actions.forEach(function(a){ liste.appendChild(p2CarteAction(a, domaine)); });
     bloc.appendChild(liste);
     zone.appendChild(bloc);
+    // Actions des plans précédents encore proposées, validées ou en production.
+    var encore = d.toujours_en_cours || [];
+    if (encore.length){
+      var be = p2El('section', 'p2-carte'); be.style.marginTop = '14px';
+      be.appendChild(p2El('h2', 'p2-carte-titre', 'Toujours en cours · ' + encore.length));
+      be.appendChild(p2El('p', 'p2-note', 'Actions de plans précédents, pas encore faites ni écartées.'));
+      var le = p2El('div', 'p2-actions-liste');
+      encore.forEach(function(a){ le.appendChild(p2CarteAction(a, domaine)); });
+      be.appendChild(le);
+      zone.appendChild(be);
+    }
+    p2SuivreRedaction(actions.concat(encore));
   }
 
   // -- Ouverture / fermeture / actualisation --
