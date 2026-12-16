@@ -5171,6 +5171,13 @@
   #p2-pages-exclues [hidden]{display:none !important}
   .p2-exclue{margin-top:12px; padding-top:10px; border-top:1px solid var(--p2-bord); min-width:0}
   .p2-exclue .p2-texte{margin-top:6px}
+  /* -- Rapport mensuel client (LABO 1.39, 16/12/2026) -- */
+  .p2-rapport .p2-pastilles{margin-top:0}
+  .p2-rapports [hidden]{display:none !important}
+  .p2-rapport{margin-top:12px; padding-top:10px; border-top:1px solid var(--p2-bord); min-width:0}
+  .p2-rapport-haut{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px}
+  .p2-rapport-nom{font-size:15px; font-weight:700; line-height:1.35; color:var(--p2-texte); margin:0; overflow-wrap:anywhere}
+  .p2-apercu{display:block; width:100%; height:72vh; min-height:420px; margin-top:12px; border:1px solid var(--p2-bord); border-radius:12px; background:#E9ECF0}
   .p2-enr{margin-top:8px; min-width:0}
   .p2-enr-inter{font-size:15px; font-weight:700; line-height:1.35; color:var(--p2-texte); margin:12px 0 0; overflow-wrap:anywhere}
   .p2-enr-para{font-size:14px; line-height:1.55; color:var(--p2-texte2); margin:8px 0 0; overflow-wrap:anywhere}
@@ -9878,8 +9885,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.38';
-  var BUILD = 137;
+  var APPV_LABO = '1.39';
+  var BUILD = 138;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -29240,6 +29247,7 @@ function ikxRepartir(centimes, poids) {
       if (p2Site && p2Onglet === 'audit') p2ChargerAudit(true, fin);
       else if (p2Site && p2Onglet === 'mots') p2ChargerOnglet('mots', 'voir_mots_cles', true, fin);
       else if (p2Site && p2Onglet === 'plan') p2ChargerOnglet('plan', 'voir_plan', true, fin);
+      else if (p2Site && p2Onglet === 'rapports') p2ChargerRapports(fin);
       else if (p2Site){ p2ChargerSite(fin); if (p2RunActif()){ p2ArreterSuivi(); p2Interroger(); } } else p2ChargerListe(fin);
     });
     return b;
@@ -29419,7 +29427,8 @@ function ikxRepartir(centimes, poids) {
   function p2OuvrirSite(s){
     p2ArreterSuivi();
     p2Site = s; p2Detail = null; p2Onglet = 'vue'; p2RunMsg = ''; p2ErreurSite = ''; p2Run = null;
-    p2FicheUi = p2FicheUiNeuve(); p2LectureMsg = null; p2Audit = null; p2Mots = null; p2Plan = null;
+    p2FicheUi = p2FicheUiNeuve(); p2LectureMsg = null; p2Audit = null; p2Mots = null; p2Plan = null; p2Rapports = null;
+    p2DestUi = { edition:false, occupe:false, msg:'' };
     if (p2Lecture && p2Lecture.siteId !== s.id) p2Lecture = null;
     p2RenderFiche();
     plume2Body.scrollTop = 0;
@@ -29453,7 +29462,7 @@ function ikxRepartir(centimes, poids) {
   function p2RetourListe(){
     p2ArreterSuivi();
     p2Site = null; p2Detail = null; p2Run = null; p2RunMsg = ''; p2ErreurSite = '';
-    p2FicheUi = null; p2Lecture = null; p2LectureMsg = null; p2Audit = null; p2Mots = null; p2Plan = null;
+    p2FicheUi = null; p2Lecture = null; p2LectureMsg = null; p2Audit = null; p2Mots = null; p2Plan = null; p2Rapports = null;
     p2RenderListe();
     plume2Body.scrollTop = 0;
     p2ChargerListe();
@@ -29496,6 +29505,7 @@ function ikxRepartir(centimes, poids) {
     if (p2Onglet === 'audit'){ p2RenderAudit(zone); return; }
     if (p2Onglet === 'mots'){ p2RenderMots(zone); return; }
     if (p2Onglet === 'plan'){ p2RenderPlan(zone); return; }
+    if (p2Onglet === 'rapports'){ p2RenderRapports(zone); return; }
     if (p2Onglet !== 'vue'){
       var nom = '';
       P2_ONGLETS.forEach(function(o){ if (o.k === p2Onglet) nom = o.l; });
@@ -29685,7 +29695,46 @@ function ikxRepartir(centimes, poids) {
     p2Kv(bloc, 'Abonnement', p2Abonnement(site));
     p2Kv(bloc, 'Audit', reg.frequence_audit === 'mensuel' ? 'Mensuel' : (reg.frequence_audit || 'Non défini'));
     p2Kv(bloc, 'Rapport au client', reg.envoi_client_actif ? 'Activé' : 'Désactivé');
+    p2BlocDestinataire(bloc, reg);
     return bloc;
+  }
+  // Destinataire interne du rapport mensuel (LABO 1.39) : vide = rien n'est envoyé.
+  var p2DestUi = { edition:false, occupe:false, msg:'' };
+  function p2BlocDestinataire(bloc, reg){
+    var dest = reg.rapport_destinataire_interne || '';
+    var zone = p2El('div', ''); zone.id = 'p2-destinataire';
+    if (!p2DestUi.edition){
+      p2Kv(zone, 'Destinataire interne', dest || 'Aucun (rien n’est envoyé)');
+      var a = p2El('div', 'p2-actions');
+      a.appendChild(p2Bouton(dest ? 'Modifier le destinataire' : 'Régler le destinataire', '', function(){ p2DestUi.edition = true; p2DestUi.msg = ''; p2RenderFiche(); p2Focus('p2-dest-champ'); }));
+      zone.appendChild(a);
+    } else {
+      var f = p2El('div', 'p2-form');
+      var l = p2El('label', '', 'Adresse e-mail interne qui reçoit le rapport (vide = aucun envoi)'); l.setAttribute('for', 'p2-dest-champ'); f.appendChild(l);
+      var i = p2El('input', ''); i.type = 'text'; i.id = 'p2-dest-champ'; i.maxLength = 254; i.autocomplete = 'off'; i.inputMode = 'email'; i.value = dest; f.appendChild(i);
+      var ac = p2El('div', 'p2-actions');
+      var enr = p2Bouton(p2DestUi.occupe ? 'Enregistrement…' : 'Enregistrer', 'or', function(){
+        var v = i.value.trim();
+        if (v && !/^[^\s@<>,;"']+@[^\s@<>,;"']+\.[A-Za-z]{2,}$/.test(v)){ p2DestUi.msg = 'Adresse e-mail non valable.'; p2RenderFiche(); return; }
+        p2DestUi.occupe = true; p2RenderFiche();
+        var siteId = p2Site.id;
+        postPlume2({ action:'reglage_rapport', site_id: siteId, destinataire_interne: v || null }, function(j){
+          p2DestUi = { edition:false, occupe:false, msg: (j.reglage && j.reglage.destinataire_interne) ? 'Destinataire enregistré.' : 'Destinataire retiré : rien ne sera envoyé.' };
+          if (p2Detail && p2Detail.reglages) p2Detail.reglages.rapport_destinataire_interne = j.reglage ? j.reglage.destinataire_interne : null;
+          if (p2Rapports && p2Rapports.data) p2Rapports.data.destinataire_interne = j.reglage ? j.reglage.destinataire_interne : null;
+          if (p2Site && p2Site.id === siteId) p2RenderFiche();
+        }, function(err){
+          p2DestUi.occupe = false; p2DestUi.msg = err;
+          if (p2Site && p2Site.id === siteId) p2RenderFiche();
+        });
+      });
+      enr.disabled = p2DestUi.occupe;
+      ac.appendChild(enr);
+      ac.appendChild(p2Bouton('Annuler', '', function(){ p2DestUi = { edition:false, occupe:false, msg:'' }; p2RenderFiche(); }));
+      f.appendChild(ac); zone.appendChild(f);
+    }
+    if (p2DestUi.msg) zone.appendChild(p2El('p', 'p2-msg', p2DestUi.msg));
+    bloc.appendChild(zone);
   }
   function p2LigneBranche(bloc, ok, titre, manque){
     var l = p2El('div', 'p2-branche ' + (ok ? 'ok' : 'manque'));
@@ -30222,6 +30271,8 @@ function ikxRepartir(centimes, poids) {
   var P2_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var p2Mots = null;        // { siteId, data, erreur, filtre }
   var p2Plan = null;        // { siteId, data, erreur }
+  var p2Rapports = null;    // { siteId, data, erreur, msg, apercu:{id,html}, occupe } (LABO 1.39)
+  var p2RapTimer = null;
 
   // Chargement commun aux deux onglets (meme schema que l'audit).
   function p2ChargerOnglet(cle, action, force, onDone){
@@ -30385,6 +30436,168 @@ function ikxRepartir(centimes, poids) {
     droite.appendChild(ct);
     grille.appendChild(gauche); grille.appendChild(droite);
     zone.appendChild(grille);
+  }
+  // -- Rapports mensuels (LABO 1.39, 16/12/2026) --
+  // Chaque préparation ajoute une version (jamais un remplacement). Aperçu dans une iframe isolée
+  // (sandbox, aucun script). Envoi : destinataire INTERNE seulement ; l'envoi au client n'existe pas.
+  function p2ChargerRapports(onDone){
+    var siteId = p2Site.id;
+    var garde = (p2Rapports && p2Rapports.siteId === siteId) ? p2Rapports : { siteId: siteId, data: null, erreur: '', msg: '', apercu: null, occupe: '' };
+    p2Rapports = garde;
+    postPlume2({ action:'voir_rapports', site_id: siteId }, function(j){
+      if (!p2Site || p2Site.id !== siteId || p2Rapports !== garde) return;
+      garde.data = j; garde.erreur = '';
+      p2SuivreRapports();
+      if (p2Onglet === 'rapports') p2RenderFiche();
+      if (onDone) onDone();
+    }, function(err){
+      if (!p2Site || p2Site.id !== siteId || p2Rapports !== garde) return;
+      garde.erreur = err;
+      if (p2Onglet === 'rapports') p2RenderFiche();
+      if (onDone) onDone();
+    });
+  }
+  function p2SuivreRapports(){
+    if (p2RapTimer){ clearTimeout(p2RapTimer); p2RapTimer = null; }
+    var r = p2Rapports;
+    if (!r || !r.data || !(r.data.rapports || []).some(function(x){ return x.preparation === 'en_cours'; })) return;
+    p2RapTimer = setTimeout(function(){
+      p2RapTimer = null;
+      if (p2Rapports === r && p2Site && p2Onglet === 'rapports' && plume2view.classList.contains('open') && document.visibilityState === 'visible') p2ChargerRapports();
+    }, 4000);
+  }
+  function p2RapNom(x){
+    return 'Rapport de ' + (x.libelle_mois || p2MoisLib(x.mois)) + (x.version > 1 ? ' · version ' + x.version : '');
+  }
+  function p2RenderRapports(zone){
+    if (!p2Rapports || p2Rapports.siteId !== p2Site.id || (!p2Rapports.data && !p2Rapports.erreur)){
+      zone.appendChild(p2El('p', 'p2-vide', 'Chargement…'));
+      if (!p2Rapports || p2Rapports.siteId !== p2Site.id) p2ChargerRapports();
+      return;
+    }
+    var R = p2Rapports, d = R.data;
+    if (!d){ zone.appendChild(p2El('p', 'p2-vide', R.erreur)); return; }
+    var cadre = p2El('div', 'p2-rapports'); zone.appendChild(cadre);
+    if (R.erreur) cadre.appendChild(p2El('p', 'p2-msg', R.erreur));
+    var liste = d.rapports || [];
+    var enCours = liste.some(function(x){ return x.preparation === 'en_cours'; });
+    // Préparer
+    var tete = p2El('section', 'p2-carte');
+    tete.appendChild(p2El('h2', 'p2-carte-titre', 'Rapport du mois'));
+    tete.appendChild(p2El('p', 'p2-texte', 'Le rapport de ' + p2MoisLib(d.mois_courant) + ' en PDF de 3 pages : chiffres de Google, travail du mois, santé du site. Chaque préparation est gardée, l’ancienne n’est jamais remplacée.'));
+    var a = p2El('div', 'p2-actions');
+    var bp = p2Bouton(enCours ? 'Préparation en cours…' : (R.occupe === 'preparer' ? 'Lancement…' : 'Préparer le rapport du mois'), 'or', function(){
+      if (enCours || R.occupe) return;
+      R.occupe = 'preparer'; R.msg = ''; p2RenderFiche();
+      var siteId = p2Site.id;
+      postPlume2({ action:'preparer_rapport', site_id: siteId }, function(){
+        R.occupe = ''; R.msg = 'Préparation lancée : le rapport sera prêt dans moins d’une minute.';
+        p2ChargerRapports();
+      }, function(err){
+        R.occupe = ''; R.msg = err;
+        if (p2Site && p2Site.id === siteId && p2Onglet === 'rapports') p2RenderFiche();
+      });
+    });
+    bp.disabled = enCours || !!R.occupe;
+    a.appendChild(bp); tete.appendChild(a);
+    p2Kv(tete, 'Destinataire interne', d.destinataire_interne || 'Aucun (rien n’est envoyé)');
+    p2Kv(tete, 'Rapport au client', d.envoi_client_actif ? 'Activé' : 'Désactivé');
+    if (R.msg) tete.appendChild(p2El('p', 'p2-msg', R.msg));
+    cadre.appendChild(tete);
+    // Liste
+    var bloc = p2El('section', 'p2-carte');
+    bloc.appendChild(p2El('h2', 'p2-carte-titre', 'Rapports préparés'));
+    if (!liste.length) bloc.appendChild(p2El('p', 'p2-note', 'Aucun rapport pour l’instant.'));
+    liste.forEach(function(x){
+      var l = p2El('div', 'p2-rapport');
+      var h = p2El('div', 'p2-rapport-haut');
+      h.appendChild(p2El('p', 'p2-rapport-nom', p2RapNom(x)));
+      var etat = x.preparation === 'en_cours' ? ['Préparation…', 'attente'] : x.preparation === 'echec' ? ['Échec', 'attente'] : x.statut === 'envoye_m22' ? ['Envoyé en interne', 'ok'] : ['Prêt', 'ok'];
+      var pills = p2El('div', 'p2-pastilles');
+      if (x.essai) pills.appendChild(p2El('span', 'p2-pill or', 'Essai'));
+      pills.appendChild(p2El('span', 'p2-pill ' + etat[1], etat[0]));
+      h.appendChild(pills); l.appendChild(h);
+      var info = 'Préparé le ' + p2DateHeure(x.created_at);
+      if (x.preparation === 'pret'){
+        info += ' · ' + Math.round((x.pdf_octets || 0) / 1024) + ' Ko';
+        if (x.phrases_methode === 'code') info += ' · phrases écrites par le code';
+      }
+      l.appendChild(p2El('p', 'p2-decision-par', info));
+      if (x.raison) l.appendChild(p2El('p', 'p2-texte', x.raison));
+      if (x.dernier_envoi){
+        var e = x.dernier_envoi;
+        l.appendChild(p2El('p', 'p2-decision-par', (e.statut === 'envoye' ? 'Envoyé à ' : e.statut === 'echec' ? 'Échec de l’envoi à ' : 'Envoi en cours à ') + e.destinataire + ' le ' + p2DateHeure(e.quand)));
+      }
+      if (x.preparation === 'pret'){
+        var ac = p2El('div', 'p2-actions');
+        var ouvert = R.apercu && R.apercu.id === x.id;
+        ac.appendChild(p2Bouton(R.occupe === 'apercu-' + x.id ? 'Ouverture…' : (ouvert ? 'Fermer l’aperçu' : 'Aperçu'), '', function(){ p2ApercuRapport(x, ouvert); }));
+        ac.appendChild(p2Bouton(R.occupe === 'pdf-' + x.id ? 'Téléchargement…' : 'Télécharger le PDF', '', function(){ p2TelechargerRapport(x); }));
+        var dest = d.destinataire_interne;
+        var be = p2Bouton(R.occupe === 'envoi-' + x.id ? 'Envoi…' : (dest ? 'Envoyer à ' + dest : 'Envoi : aucun destinataire'), '', function(){ p2EnvoyerRapport(x); });
+        be.disabled = !dest || !!R.occupe;
+        if (!dest) be.title = 'Réglez un destinataire interne dans « Vue d’ensemble » → Réglages.';
+        ac.appendChild(be);
+        l.appendChild(ac);
+        if (ouvert){
+          var fr = document.createElement('iframe');
+          fr.className = 'p2-apercu'; fr.setAttribute('sandbox', ''); fr.setAttribute('title', 'Aperçu du ' + p2RapNom(x).toLowerCase());
+          fr.setAttribute('referrerpolicy', 'no-referrer');
+          fr.srcdoc = R.apercu.html;
+          l.appendChild(fr);
+        }
+      }
+      bloc.appendChild(l);
+    });
+    cadre.appendChild(bloc);
+  }
+  function p2ApercuRapport(x, fermer){
+    var R = p2Rapports;
+    if (fermer){ R.apercu = null; p2RenderFiche(); return; }
+    if (R.occupe) return;
+    R.occupe = 'apercu-' + x.id; R.msg = ''; p2RenderFiche();
+    var siteId = p2Site.id;
+    postPlume2({ action:'voir_rapport', site_id: siteId, rapport_id: x.id }, function(j){
+      R.occupe = ''; R.apercu = { id: x.id, html: String((j.rapport && j.rapport.html) || '') };
+      if (p2Site && p2Site.id === siteId && p2Onglet === 'rapports') p2RenderFiche();
+    }, function(err){
+      R.occupe = ''; R.msg = err;
+      if (p2Site && p2Site.id === siteId && p2Onglet === 'rapports') p2RenderFiche();
+    });
+  }
+  function p2TelechargerRapport(x){
+    var R = p2Rapports;
+    if (R.occupe) return;
+    R.occupe = 'pdf-' + x.id; R.msg = ''; p2RenderFiche();
+    var siteId = p2Site.id;
+    postPlume2({ action:'telecharger_rapport', site_id: siteId, rapport_id: x.id }, function(j){
+      R.occupe = '';
+      try {
+        var bin = atob(j.rapport.pdf_base64), oct = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) oct[i] = bin.charCodeAt(i);
+        var url = URL.createObjectURL(new Blob([oct], { type:'application/pdf' }));
+        var lien = document.createElement('a'); lien.href = url; lien.download = j.rapport.nom_fichier || 'rapport.pdf';
+        document.body.appendChild(lien); lien.click(); lien.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+      } catch (e){ R.msg = 'Le PDF n’a pas pu être ouvert.'; }
+      if (p2Site && p2Site.id === siteId && p2Onglet === 'rapports') p2RenderFiche();
+    }, function(err){
+      R.occupe = ''; R.msg = err;
+      if (p2Site && p2Site.id === siteId && p2Onglet === 'rapports') p2RenderFiche();
+    });
+  }
+  function p2EnvoyerRapport(x){
+    var R = p2Rapports, dest = R.data && R.data.destinataire_interne;
+    if (R.occupe || !dest) return;
+    R.occupe = 'envoi-' + x.id; R.msg = ''; p2RenderFiche();
+    var siteId = p2Site.id;
+    postPlume2({ action:'envoyer_rapport', site_id: siteId, rapport_id: x.id }, function(){
+      R.occupe = ''; R.msg = 'Rapport envoyé à ' + dest + '.';
+      p2ChargerRapports();
+    }, function(err){
+      R.occupe = ''; R.msg = err;
+      p2ChargerRapports();
+    });
   }
   function p2MoisLib(m){
     var x = /^(\d{4})-(\d{2})$/.exec(String(m || ''));
