@@ -5155,6 +5155,18 @@
     font-family:inherit; font-size:16px; padding:10px 12px;
   }
   .p2-form textarea.p2-motif{min-height:72px}
+  /* -- Recherches cibles, onglet Mots-clés (LABO 1.40, 16/12/2026) -- */
+  .p2-rc [hidden]{display:none !important}
+  .p2-rc{margin-bottom:16px}
+  .p2-rc-groupe{margin-top:14px}
+  .p2-rc-groupe > h3{font-size:13px; font-weight:700; color:var(--p2-libelle); margin:0 0 4px; text-transform:uppercase; letter-spacing:.03em}
+  .p2-rc-item{padding:12px 0; border-top:1px solid var(--p2-bord); min-width:0}
+  .p2-rc-haut{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+  .p2-rc-req{font-size:15px; font-weight:700; color:var(--p2-texte); overflow-wrap:anywhere}
+  .p2-rc-ligne{font-size:13px; line-height:1.45; color:var(--p2-texte2); margin:6px 0 0; overflow-wrap:anywhere}
+  .p2-rc-ligne b{color:var(--p2-texte); font-weight:600}
+  .p2-rc-ajout{display:grid; grid-template-columns:1fr; gap:8px; margin-top:14px}
+  @media (min-width: 720px){ .p2-rc-ajout{grid-template-columns:2fr 1fr auto; align-items:end} }
   .p2-plan [hidden]{display:none !important}
   .p2-plan-origine{font-size:12.5px; font-weight:600; color:var(--p2-libelle); margin:6px 0 0}
   .p2-decision-par{font-size:12.5px; line-height:1.45; color:var(--p2-texte2); margin:8px 0 0; overflow-wrap:anywhere}
@@ -9885,8 +9897,8 @@
          unique de detection de mise a jour (voir checkUpdate ci-dessous), plus fiable qu'une
          comparaison de chaine de version par tenant. */
   var APPV_MCS = '4.65';
-  var APPV_LABO = '1.39';
-  var BUILD = 138;
+  var APPV_LABO = '1.40';
+  var BUILD = 139;
 
   // ==============================================================================================
   // ONGLETS ACTIFS PAR LOCATAIRE (07/10/2026) -- LA liste qui décide ce qu'un client voit.
@@ -29245,7 +29257,7 @@ function ikxRepartir(centimes, poids) {
       b.classList.add('spin');
       var fin = function(){ b.classList.remove('spin'); };
       if (p2Site && p2Onglet === 'audit') p2ChargerAudit(true, fin);
-      else if (p2Site && p2Onglet === 'mots') p2ChargerOnglet('mots', 'voir_mots_cles', true, fin);
+      else if (p2Site && p2Onglet === 'mots'){ p2ChargerRC(true); p2ChargerOnglet('mots', 'voir_mots_cles', true, fin); }
       else if (p2Site && p2Onglet === 'plan') p2ChargerOnglet('plan', 'voir_plan', true, fin);
       else if (p2Site && p2Onglet === 'rapports') p2ChargerRapports(fin);
       else if (p2Site){ p2ChargerSite(fin); if (p2RunActif()){ p2ArreterSuivi(); p2Interroger(); } } else p2ChargerListe(fin);
@@ -30396,6 +30408,9 @@ function ikxRepartir(centimes, poids) {
       ? 'Dernier calcul le ' + p2DateHeure(calc.fin || calc.debut)
       : calc ? 'Dernière tentative le ' + p2DateHeure(calc.fin || calc.debut) : 'Aucun calcul pour ce site.'));
     zone.appendChild(p2El('p', 'p2-avert', 'Impressions = nombre d’affichages dans Google (Search Console), pas un volume de recherche.'));
+    // LABO 1.40 (16/12/2026) : recherches cibles en tête de l'onglet.
+    zone.appendChild(p2BlocRC());
+    p2ChargerRC(false);
     var opps = (m.opportunites || []).slice().sort(function(a, b){ return Number(b.score || 0) - Number(a.score || 0); });
     var groupes = m.groupes || [];
     if (!opps.length && !groupes.length){
@@ -30436,6 +30451,159 @@ function ikxRepartir(centimes, poids) {
     droite.appendChild(ct);
     grille.appendChild(gauche); grille.appendChild(droite);
     zone.appendChild(grille);
+  }
+  // -- Recherches cibles (LABO 1.40, 16/12/2026), en tête de l'onglet Mots-clés --
+  // Proposées par Claude depuis la fiche confirmée, prouvées par les suggestions de recherche de
+  // Google (aucun volume chiffré), croisées avec Search Console. Valider / Rejeter (motif) /
+  // Ajouter la mienne. Seul le suivi d'une proposition lancée relit la liste (6 s, 3 min au plus).
+  var p2RC = null;          // { siteId, data, erreur, msg, timer, fin }
+  var P2_RC_INTENTIONS = [['acheter', 'Acheter'], ['comparer', 'Comparer'], ['decouvrir', 'Découvrir'], ['local', 'Local']];
+  var P2_RC_STATUT = { proposee:'Proposée', validee:'Validée', rejetee:'Rejetée' };
+  function p2ChargerRC(force){
+    var siteId = p2Site.id;
+    if (!force && p2RC && p2RC.siteId === siteId && (p2RC.data || p2RC.erreur)) return;
+    var garde = (p2RC && p2RC.siteId === siteId) ? p2RC : { siteId: siteId, data: null, erreur: '', msg: '', timer: null, fin: 0 };
+    p2RC = garde;
+    postPlume2({ action:'voir_recherches_cibles', site_id: siteId }, function(j){
+      if (!p2Site || p2Site.id !== siteId || p2RC !== garde) return;
+      garde.data = j; garde.erreur = '';
+      var c = j.dernier_calcul;
+      if (garde.timer && (!c || c.statut !== 'en_cours' || Date.now() > garde.fin)){ clearInterval(garde.timer); garde.timer = null; }
+      if (p2Onglet === 'mots') p2MajRC();
+    }, function(err){
+      if (!p2Site || p2Site.id !== siteId || p2RC !== garde) return;
+      garde.erreur = err;
+      if (garde.timer){ clearInterval(garde.timer); garde.timer = null; }
+      if (p2Onglet === 'mots') p2MajRC();
+    });
+  }
+  function p2SuivreRC(){
+    if (!p2RC || p2RC.timer) return;
+    p2RC.fin = Date.now() + 3 * 60 * 1000;
+    var g = p2RC;
+    g.timer = setInterval(function(){
+      if (p2RC !== g || !p2Site || p2Site.id !== g.siteId || p2Onglet !== 'mots'){ clearInterval(g.timer); g.timer = null; return; }
+      p2ChargerRC(true);
+    }, 6000);
+  }
+  function p2MajRC(){
+    var ancien = document.getElementById('p2-rc-carte');
+    if (ancien && ancien.parentNode) ancien.parentNode.replaceChild(p2BlocRC(), ancien);
+  }
+  function p2EnvoyerRC(payload, bloc, msg){
+    var bts = bloc.querySelectorAll('button');
+    Array.prototype.forEach.call(bts, function(b){ b.disabled = true; });
+    if (msg) msg.hidden = true;
+    payload.site_id = p2Site.id;
+    postPlume2(payload, function(){ p2ChargerRC(true); }, function(err){
+      Array.prototype.forEach.call(bts, function(b){ b.disabled = false; });
+      if (msg){ msg.textContent = err; msg.hidden = false; }
+    });
+  }
+  function p2ItemRC(r, domaine){
+    var it = p2El('div', 'p2-rc-item');
+    var haut = p2El('div', 'p2-rc-haut');
+    haut.appendChild(p2El('span', 'p2-rc-req', '« ' + r.requete + ' »'));
+    haut.appendChild(p2El('span', 'p2-pill' + (r.statut === 'validee' ? ' ok' : r.statut === 'proposee' ? ' or' : ''), P2_RC_STATUT[r.statut] || r.statut));
+    if (r.source === 'humain') haut.appendChild(p2El('span', 'p2-pill', 'Ajoutée par vous'));
+    it.appendChild(haut);
+    var pr = r.preuve || {}, lp = p2El('p', 'p2-rc-ligne');
+    lp.appendChild(p2El('b', '', 'Preuve Google : '));
+    lp.appendChild(document.createTextNode(
+      pr.statut === 'confirmee' ? 'suggérée telle quelle (« ' + (pr.suggestion || r.requete) + ' »)'
+      : pr.statut === 'proche' ? 'recherche voisine suggérée : « ' + (pr.suggestion || '') + ' »'
+      : pr.statut === 'indisponible' ? 'service de suggestions indisponible, à revérifier'
+      : 'pas trouvée dans les suggestions (recherche peut-être rare)'));
+    it.appendChild(lp);
+    var lg = p2El('p', 'p2-rc-ligne');
+    lg.appendChild(p2El('b', '', 'Dans Google : '));
+    lg.appendChild(document.createTextNode(r.position_lib || 'Pas encore visible'));
+    it.appendChild(lg);
+    var lpage = p2El('p', 'p2-rc-ligne');
+    lpage.appendChild(p2El('b', '', 'Page du site : '));
+    if (r.page_correspondante) lpage.appendChild(p2LienPage(r.page_correspondante, domaine));
+    else lpage.appendChild(document.createTextNode('aucune page ne répond à cette recherche'));
+    it.appendChild(lpage);
+    if (r.justification) it.appendChild(p2El('p', 'p2-rc-ligne', r.justification));
+    if (r.decide_par && r.decide_le) it.appendChild(p2El('p', 'p2-decision-par', (P2_RC_STATUT[r.statut] || r.statut) + ' par ' + r.decide_par + ' le ' + p2DateHeure(r.decide_le) + (r.motif ? ' : « ' + r.motif + ' »' : '')));
+    var msg = p2El('p', 'p2-msg'); msg.hidden = true;
+    var motif = p2FormMotif('p2-motif-rc-' + r.id, 'Motif du rejet (court, obligatoire)', function(v){
+      p2EnvoyerRC({ action:'decider_recherche_cible', recherche_id:r.id, decision:'rejeter', motif:v }, it, msg);
+    });
+    var act = p2El('div', 'p2-actions');
+    if (r.statut !== 'validee') act.appendChild(p2Bouton('Valider', 'or', function(){ p2EnvoyerRC({ action:'decider_recherche_cible', recherche_id:r.id, decision:'valider' }, it, msg); }));
+    if (r.statut !== 'rejetee') act.appendChild(p2Bouton('Rejeter', '', function(){ motif.form.hidden = false; motif.champ.focus(); }));
+    if (r.statut !== 'proposee') act.appendChild(p2Bouton('Remettre en proposition', '', function(){ p2EnvoyerRC({ action:'decider_recherche_cible', recherche_id:r.id, decision:'remettre' }, it, msg); }));
+    it.appendChild(act); it.appendChild(motif.form); it.appendChild(msg);
+    return it;
+  }
+  function p2BlocRC(){
+    var carte = p2El('section', 'p2-carte p2-rc'); carte.id = 'p2-rc-carte';
+    carte.appendChild(p2El('h2', 'p2-carte-titre', 'Recherches cibles'));
+    carte.appendChild(p2El('p', 'p2-note', 'Les recherches que le client veut viser, tirées de sa fiche. La stratégie du mois s’appuie d’abord sur celles que vous validez ; le rapport montre les validées.'));
+    if (!p2RC || p2RC.siteId !== p2Site.id || (!p2RC.data && !p2RC.erreur)){
+      carte.appendChild(p2El('p', 'p2-vide', 'Chargement…'));
+      return carte;
+    }
+    var d = p2RC.data;
+    if (p2RC.erreur) carte.appendChild(p2El('p', 'p2-msg', p2RC.erreur));
+    if (!d) return carte;
+    var domaine = p2Site.domaine, c = d.dernier_calcul, enCours = c && c.statut === 'en_cours';
+    carte.appendChild(p2El('p', 'p2-avert', d.note_volume || 'Nous n’avons pas de volume de recherche chiffré.'));
+    var etat = !c ? 'Aucune proposition pour ce site.'
+      : enCours ? 'Proposition en cours (une à deux minutes : Claude, puis vérification lente dans les suggestions de Google)…'
+      : c.statut === 'termine' ? 'Dernière proposition le ' + p2DateHeure(c.fin || c.debut)
+      : 'Dernière tentative le ' + p2DateHeure(c.fin || c.debut) + (c.raison ? ' : ' + p2Phrase(c.raison) : '');
+    carte.appendChild(p2El('p', 'p2-audit-date', etat));
+    var msgG = p2El('p', 'p2-msg'); msgG.hidden = true;
+    var actG = p2El('div', 'p2-actions');
+    var bp = p2Bouton(enCours ? 'Proposition en cours…' : (c ? 'Proposer à nouveau' : 'Proposer des recherches cibles'), 'or', function(){
+      bp.disabled = true; msgG.hidden = true;
+      postPlume2({ action:'proposer_recherches_cibles', site_id: p2Site.id }, function(){ p2ChargerRC(true); p2SuivreRC(); }, function(err){ bp.disabled = false; msgG.textContent = err; msgG.hidden = false; });
+    });
+    if (enCours){ bp.disabled = true; p2SuivreRC(); }
+    actG.appendChild(bp);
+    carte.appendChild(actG); carte.appendChild(msgG);
+    var rs = d.recherches || [];
+    var actives = rs.filter(function(r){ return r.statut === 'validee' || r.statut === 'proposee'; });
+    var rejetees = rs.filter(function(r){ return r.statut === 'rejetee'; });
+    if (!rs.length && c && c.statut === 'termine') carte.appendChild(p2El('p', 'p2-note', 'Aucune recherche retenue au dernier passage.'));
+    var nV = actives.filter(function(r){ return r.statut === 'validee'; }).length;
+    if (actives.length) carte.appendChild(p2El('p', 'p2-note', nV + ' validée' + (nV > 1 ? 's' : '') + ' · ' + (actives.length - nV) + ' à trancher'));
+    P2_RC_INTENTIONS.forEach(function(x){
+      var l = actives.filter(function(r){ return r.intention === x[0]; });
+      if (!l.length) return;
+      var g = p2El('div', 'p2-rc-groupe');
+      g.appendChild(p2El('h3', '', x[1] + ' · ' + l.length));
+      l.sort(function(a, b){ return (a.statut === 'validee' ? 0 : 1) - (b.statut === 'validee' ? 0 : 1); }).forEach(function(r){ g.appendChild(p2ItemRC(r, domaine)); });
+      carte.appendChild(g);
+    });
+    if (rejetees.length){
+      var rep = p2El('details', 'p2-repli');
+      rep.appendChild(p2El('summary', '', 'Rejetées (' + rejetees.length + ')'));
+      rejetees.forEach(function(r){ rep.appendChild(p2ItemRC(r, domaine)); });
+      carte.appendChild(rep);
+    }
+    var sans = (c && c.resultat && c.resultat.recherches_sans_rapport) || [];
+    if (sans.length) carte.appendChild(p2El('p', 'p2-note', 'Recherches Search Console sans rapport avec le métier (retirées du rapport, gardées ici) : ' + sans.join(' · ')));
+    // Ajouter la mienne : doit correspondre à un service de la fiche (vérifié par le worker).
+    var f = p2El('div', 'p2-form p2-rc-ajout');
+    var c1 = p2El('div', ''), lab = p2El('label', '', 'Ajouter la mienne'); lab.setAttribute('for', 'p2-rc-requete');
+    var inp = p2El('input', ''); inp.type = 'text'; inp.id = 'p2-rc-requete'; inp.maxLength = 120; inp.placeholder = 'ex. agent ia pour artisan';
+    c1.appendChild(lab); c1.appendChild(inp);
+    var c2 = p2El('div', ''), lab2 = p2El('label', '', 'Intention'); lab2.setAttribute('for', 'p2-rc-intention');
+    var sel = p2El('select', ''); sel.id = 'p2-rc-intention';
+    P2_RC_INTENTIONS.forEach(function(x){ var o = p2El('option', '', x[1]); o.value = x[0]; sel.appendChild(o); });
+    c2.appendChild(lab2); c2.appendChild(sel);
+    var msgA = p2El('p', 'p2-msg'); msgA.hidden = true;
+    var ba = p2Bouton('Ajouter', '', function(){
+      var v = inp.value.trim();
+      if (v.length < 2){ msgA.textContent = 'Écrivez la recherche (2 caractères au moins).'; msgA.hidden = false; inp.focus(); return; }
+      p2EnvoyerRC({ action:'ajouter_recherche_cible', requete:v, intention:sel.value }, f, msgA);
+    });
+    f.appendChild(c1); f.appendChild(c2); f.appendChild(ba);
+    carte.appendChild(f); carte.appendChild(msgA);
+    return carte;
   }
   // -- Rapports mensuels (LABO 1.39, 16/12/2026) --
   // Chaque préparation ajoute une version (jamais un remplacement). Aperçu dans une iframe isolée
